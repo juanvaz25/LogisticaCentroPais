@@ -9,18 +9,19 @@
     --lcp-gold-light: #2E2210;
     --lcp-gold-glow: rgba(194, 130, 30, 0.4);
 
-    /* Dark Theme Surface Hierarchy matching LCP Web */
-    --lcp-bg: #0B1015;
-    --lcp-surface: #131B24;
-    --lcp-surface-elevated: #182330;
-    --lcp-surface-card: #151F29;
-    --lcp-border: #1F2D3D;
-    --lcp-border-light: #2A3B4E;
+    /* Dark Theme Surface Hierarchy with Crisp High-Contrast Borders */
+    --lcp-bg: #07090C;
+    --lcp-surface: #141E28;
+    --lcp-surface-elevated: #1B2937;
+    --lcp-surface-card: #16222E;
+    --lcp-border: #2B3D52;
+    --lcp-border-light: #3D5570;
 
-    /* Text Hierarchy */
-    --lcp-text: #F1F5F9;
-    --lcp-text-muted: #8E9EAF;
-    --lcp-text-light: #CBD5E1;
+    /* High-Contrast Text Hierarchy */
+    --lcp-text: #FFFFFF;
+    --lcp-text-muted: #CBD5E1;
+    --lcp-text-light: #F8FAFC;
+    --lcp-text-secondary: #E2E8F0;
 
     /* Status Colors */
     --lcp-success: #10B981;
@@ -399,14 +400,14 @@ html, body {
 .form-group-lcp {
     margin-bottom: 14px;
 }
-.form-label-lcp {
+.form-label-lcp, .form-label {
     display: block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--lcp-text-muted);
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #F1F5F9 !important;
     margin-bottom: 6px;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.5px;
 }
 .form-input-lcp, .form-select-lcp, .form-textarea-lcp, .form-input {
     width: 100%;
@@ -414,19 +415,29 @@ html, body {
     border: 1.5px solid var(--lcp-border);
     border-radius: var(--radius-md);
     font-size: 0.95rem;
-    color: #F8FAFC;
-    background-color: #080D12;
+    font-weight: 600;
+    color: #FFFFFF !important;
+    background-color: #0E1622;
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
     box-sizing: border-box;
 }
 .form-input-lcp:focus, .form-select-lcp:focus, .form-textarea-lcp:focus, .form-input:focus {
-    border-color: var(--lcp-teal);
-    box-shadow: 0 0 0 3px rgba(40, 83, 107, 0.3);
+    border-color: #38BDF8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    background-color: #121C2B;
 }
-.form-input-lcp::placeholder, .form-input::placeholder {
-    color: #556980;
+.form-input-lcp::placeholder, .form-input::placeholder, ::placeholder {
+    color: #94A3B8 !important;
+    opacity: 1 !important;
 }
+
+/* Status colors - Dark Mode Tuned High Contrast */
+.bg-pendiente { background-color: #382405 !important; color: #FDE68A !important; border: 1px solid #78480A !important; font-weight: 800; }
+.bg-programada { background-color: #1E293B !important; color: #BFDBFE !important; border: 1px solid #3B82F6 !important; font-weight: 800; }
+.bg-encurso { background-color: #0E2A47 !important; color: #93C5FD !important; border: 1px solid #1D4E89 !important; font-weight: 800; }
+.bg-completada { background-color: #064E3B !important; color: #6EE7B7 !important; border: 1px solid #059669 !important; font-weight: 800; }
+.bg-cancelada { background-color: #450A0A !important; color: #FCA5A5 !important; border: 1px solid #991B1B !important; font-weight: 800; }
 
 /* General Dark Mode compatibility overrides for legacy inline light elements */
 [style*="background: white"], [style*="background:white"],
@@ -444,12 +455,21 @@ html, body {
 [style*="background: #E2E8F0"], [style*="background-color: #E2E8F0"],
 [style*="background: #EFECE6"], [style*="background-color: #EFECE6"],
 [style*="background: #FAF8F5"], [style*="background-color: #FAF8F5"] {
-    background-color: #131B24 !important;
+    background-color: var(--lcp-surface) !important;
     border-color: var(--lcp-border) !important;
-    color: #F1F5F9 !important;
+    color: #FFFFFF !important;
 }
 
-[style*="color: var(--lcp-navy)"], [style*="color: #0E1114"], [style*="color: #192A33"], [style*="color: #1E293B"], [style*="color: #334155"] {
+/* High Contrast Text Enforcements */
+[style*="color: #64748B"], [style*="color: #475569"], [style*="color: #556980"], [style*="color: #6C7A82"], [style*="color: #334155"] {
+    color: #CBD5E1 !important;
+}
+
+[style*="color: #94A3B8"], [style*="color: #8E9EAF"], [style*="color: var(--lcp-text-muted)"] {
+    color: #E2E8F0 !important;
+}
+
+[style*="color: var(--lcp-navy)"], [style*="color: #0E1114"], [style*="color: #192A33"], [style*="color: #1E293B"] {
     color: #FFFFFF !important;
 }
 

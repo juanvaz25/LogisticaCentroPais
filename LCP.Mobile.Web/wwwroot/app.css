@@ -7,21 +7,24 @@
     --lcp-gold: #C2821E;
     --lcp-gold-light: #2E2210;
 
-    --lcp-bg: #0B1015;
-    --lcp-surface: #131B24;
-    --lcp-surface-elevated: #182330;
-    --lcp-surface-card: #151F29;
-    --lcp-border: #1F2D3D;
-    --lcp-border-light: #2A3B4E;
+    --lcp-bg: #07090C;
+    --lcp-surface: #141E28;
+    --lcp-surface-elevated: #1B2937;
+    --lcp-surface-card: #16222E;
+    --lcp-border: #2B3D52;
+    --lcp-border-light: #3D5570;
 
-    --lcp-text: #F1F5F9;
-    --lcp-text-muted: #8E9EAF;
-    --lcp-text-light: #CBD5E1;
+    /* High-Contrast Text Hierarchy */
+    --lcp-text: #FFFFFF;
+    --lcp-text-muted: #CBD5E1;
+    --lcp-text-light: #F8FAFC;
+    --lcp-text-secondary: #E2E8F0;
 }
 
 html, body {
     background-color: #07090C !important;
-    color: #F1F5F9 !important;
+    color: #FFFFFF !important;
+    -webkit-font-smoothing: antialiased;
 }
 
 /* Force dark backgrounds on any light inline styles */
@@ -40,13 +43,27 @@ html, body {
 [style*="background: #E2E8F0"], [style*="background-color: #E2E8F0"],
 [style*="background: #EFECE6"], [style*="background-color: #EFECE6"],
 [style*="background: #FAF8F5"], [style*="background-color: #FAF8F5"] {
-    background-color: #131B24 !important;
-    border-color: #1F2D3D !important;
-    color: #F1F5F9 !important;
+    background-color: #141E28 !important;
+    border-color: #2B3D52 !important;
+    color: #FFFFFF !important;
 }
 
-[style*="color: var(--lcp-navy)"], [style*="color: #0E1114"], [style*="color: #192A33"], [style*="color: #1E293B"], [style*="color: #334155"] {
+/* High Contrast Text Enforcements */
+[style*="color: #64748B"], [style*="color: #475569"], [style*="color: #556980"], [style*="color: #6C7A82"], [style*="color: #334155"] {
+    color: #CBD5E1 !important;
+}
+
+[style*="color: #94A3B8"], [style*="color: #8E9EAF"], [style*="color: var(--lcp-text-muted)"] {
+    color: #E2E8F0 !important;
+}
+
+[style*="color: var(--lcp-navy)"], [style*="color: #0E1114"], [style*="color: #192A33"], [style*="color: #1E293B"] {
     color: #FFFFFF !important;
+}
+
+.form-label-lcp, .form-label {
+    color: #F1F5F9 !important;
+    font-weight: 700 !important;
 }
 
 h1:focus {
