@@ -1,0 +1,855 @@
+@page "/"
+@page "/landing"
+@page "/intro"
+@layout MobileLayout
+@inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
+@inject NavigationManager Nav
+@implements IDisposable
+
+<div class="landing-mob-container">
+    @if (ShowIntro)
+    {
+        <!-- ========================================================================= -->
+        <!-- CINEMATIC MOBILE INTRO: LCP LOGO MORPHING INTO LA PAMPA 2D MAP            -->
+        <!-- ========================================================================= -->
+        <div class="intro-mob-overlay">
+            <!-- Top Telemetry & Skip Control -->
+            <div class="intro-mob-top">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="intro-mob-badge">LCP</span>
+                    <div>
+                        <div class="intro-mob-title">HUB PAMPA CENTRAL</div>
+                        <div style="font-size: 0.6rem; color: #64748B; font-family: monospace;">36°37′S 64°17′W · SANTA ROSA</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-mob-skip" @onclick="SkipIntro" title="Omitir animación y ver plataforma">
+                    Saltar ✕
+                </button>
+            </div>
+
+            <!-- Center Stage: Scaled Cartographic SVG Canvas -->
+            <div class="intro-mob-center">
+                <div class="intro-svg-box">
+                    <svg class="intro-animating" viewBox="0 0 940 600" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: auto; max-height: 52vh;">
+                        <defs>
+                            <pattern id="grid-intro-mob" width="40" height="40" patternUnits="userSpaceOnUse">
+                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#18222C" stroke-width="0.8" />
+                            </pattern>
+                        </defs>
+
+                        <!-- Background Grid -->
+                        <rect width="940" height="600" fill="url(#grid-intro-mob)" opacity="0.8" />
+
+                        <!-- Destinations Around Perimeter -->
+                        <g class="map-dest-card" transform="translate(530, 16)">
+                            <rect x="0" y="0" width="220" height="28" rx="3" fill="#141C24" stroke="#2B3846" stroke-width="1.2" />
+                            <text x="12" y="19" fill="#CBD5E1" font-size="12" font-weight="700" font-family="monospace">▲ CÓRDOBA / SAN LUIS (RN 35)</text>
+                        </g>
+
+                        <g class="map-dest-card" transform="translate(735, 195)">
+                            <rect x="0" y="0" width="185" height="42" rx="4" fill="#141C24" stroke="#38495A" stroke-width="1.4" />
+                            <text x="14" y="20" fill="#FFFFFF" font-size="14" font-weight="800">BUENOS AIRES ➔</text>
+                            <text x="14" y="34" fill="#94A3B8" font-size="12" font-weight="700" font-family="monospace">RN 5 · 615 KM</text>
+                        </g>
+
+                        <g class="map-dest-card" transform="translate(480, 560)">
+                            <rect x="0" y="0" width="310" height="28" rx="3" fill="#141C24" stroke="#2B3846" stroke-width="1.2" />
+                            <text x="12" y="19" fill="#CBD5E1" font-size="12" font-weight="700" font-family="monospace">▼ BAHÍA BLANCA &amp; PATAGONIA (RN 35)</text>
+                        </g>
+
+                        <g class="map-dest-card" transform="translate(35, 460)">
+                            <rect x="0" y="0" width="235" height="28" rx="3" fill="#141C24" stroke="#2B3846" stroke-width="1.2" />
+                            <text x="12" y="19" fill="#CBD5E1" font-size="12" font-weight="700" font-family="monospace">◀ NEUQUÉN / VACA MUERTA (RN 152)</text>
+                        </g>
+
+                        <g class="map-dest-card" transform="translate(45, 130)">
+                            <rect x="0" y="0" width="150" height="26" rx="3" fill="#141C24" stroke="#2B3846" stroke-width="1.2" />
+                            <text x="12" y="18" fill="#94A3B8" font-size="12" font-weight="700" font-family="monospace">◀ MENDOZA / CUYO</text>
+                        </g>
+
+                        <!-- La Pampa Silhouette & Internal Roads -->
+                        <g transform="translate(140, 20)">
+                            <path class="la-pampa-path-anim"
+                                  d="M 85,385 
+                                     L 85,135 
+                                     L 92,135 
+                                     L 92,126 
+                                     L 82,126 
+                                     L 82,118 
+                                     L 380,118 
+                                     L 380,18 
+                                     L 540,18 
+                                     L 540,545 
+                                     C 530,540 518,528 505,515 
+                                     C 490,503 470,495 448,490 
+                                     C 425,485 395,480 365,478 
+                                     C 335,476 305,466 280,452 
+                                     C 255,438 230,424 205,412 
+                                     C 180,400 150,392 120,384 
+                                     C 105,381 92,382 85,385 Z"
+                                  fill="#131B22"
+                                  stroke="#FFFFFF"
+                                  stroke-width="2.6"
+                                  stroke-linejoin="round" />
+
+                            <!-- Graticules -->
+                            <line class="map-node-element" x1="85" y1="230" x2="540" y2="230" stroke="#1F2C38" stroke-width="1.2" stroke-dasharray="4,4" />
+                            <line class="map-node-element" x1="85" y1="340" x2="540" y2="340" stroke="#1F2C38" stroke-width="1.2" stroke-dasharray="4,4" />
+                            <line class="map-node-element" x1="380" y1="118" x2="380" y2="478" stroke="#1F2C38" stroke-width="1.2" stroke-dasharray="4,4" />
+
+                            <!-- Highways -->
+                            <line class="map-route-line" x1="30" y1="75" x2="590" y2="75" stroke="#475569" stroke-width="2" />
+                            <g class="map-node-element" transform="translate(310, 64)">
+                                <rect x="0" y="0" width="70" height="22" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="1" />
+                                <text x="12" y="15" fill="#E2E8F0" font-size="12" font-weight="700" font-family="monospace">RN 188</text>
+                            </g>
+
+                            <line class="map-route-line" x1="460" y1="0" x2="460" y2="560" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="6 4" />
+                            <g class="map-node-element" transform="translate(385, 129)">
+                                <rect x="0" y="0" width="65" height="22" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="1" />
+                                <text x="10" y="15" fill="#E2E8F0" font-size="12" font-weight="700" font-family="monospace">RN 35</text>
+                            </g>
+
+                            <path class="map-route-line" d="M 460,240 L 400,320 L 285,360 L 120,380 L 20,410" fill="none" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="7 4" />
+                            <g class="map-node-element" transform="translate(290, 335)">
+                                <rect x="0" y="0" width="72" height="22" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="1" />
+                                <text x="10" y="15" fill="#E2E8F0" font-size="12" font-weight="700" font-family="monospace">RN 152</text>
+                            </g>
+
+                            <line class="map-route-line" x1="460" y1="240" x2="620" y2="240" stroke="#FFFFFF" stroke-width="3.5" />
+                            <g class="map-node-element" transform="translate(548, 250)">
+                                <rect x="0" y="0" width="72" height="22" rx="3" fill="#FFFFFF" />
+                                <text x="10" y="15" fill="#0E1114" font-size="12" font-weight="800" font-family="monospace">RN 5 ➔</text>
+                            </g>
+
+                            <!-- Cities -->
+                            <circle class="map-node-element" cx="460" cy="75" r="4.5" fill="#94A3B8" />
+                            <text class="map-node-element" x="472" y="70" fill="#CBD5E1" font-size="13" font-weight="700">Realicó</text>
+
+                            <circle class="map-node-element" cx="490" cy="140" r="5" fill="#FFFFFF" />
+                            <text class="map-node-element" x="502" y="144" fill="#FFFFFF" font-size="13" font-weight="700">Gral. Pico</text>
+
+                            <circle class="map-node-element" cx="400" cy="320" r="4.5" fill="#94A3B8" />
+                            <text class="map-node-element" x="412" y="322" fill="#CBD5E1" font-size="13" font-weight="700">Gral. Acha</text>
+
+                            <circle class="map-node-element" cx="120" cy="380" r="4.5" fill="#94A3B8" />
+                            <text class="map-node-element" x="132" y="375" fill="#CBD5E1" font-size="13" font-weight="700">25 de Mayo</text>
+
+                            <circle class="map-node-element" cx="280" cy="165" r="4" fill="#64748B" />
+                            <text class="map-node-element" x="292" y="170" fill="#94A3B8" font-size="12" font-weight="600">Victorica</text>
+
+                            <!-- Santa Rosa Central Hub Radar Target -->
+                            <g class="map-node-element" transform="translate(460, 240)">
+                                <circle cx="0" cy="0" r="24" fill="none" stroke="#FFFFFF" stroke-width="1.5" class="radar-ping-ring" />
+                                <circle cx="0" cy="0" r="12" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.7" />
+                                <circle cx="0" cy="0" r="6" fill="#FFFFFF" />
+                                <circle cx="0" cy="0" r="2.5" fill="#0E1114" />
+                                <line x1="-18" y1="0" x2="-8" y2="0" stroke="#FFFFFF" stroke-width="1.8" />
+                                <line x1="8" y1="0" x2="18" y2="0" stroke="#FFFFFF" stroke-width="1.8" />
+                                <line x1="0" y1="-18" x2="0" y2="-8" stroke="#FFFFFF" stroke-width="1.8" />
+                                <line x1="0" y1="8" x2="0" y2="18" stroke="#FFFFFF" stroke-width="1.8" />
+
+                                <rect x="-195" y="-36" width="185" height="30" rx="3" fill="#0E1114" stroke="#FFFFFF" stroke-width="1.5" />
+                                <text x="-187" y="-16" fill="#FFFFFF" font-size="13" font-weight="800">SANTA ROSA [LCP NODO]</text>
+                                <text x="-195" y="16" fill="#94A3B8" font-size="12" font-weight="700" font-family="monospace">PREDIO LOGÍSTICO BASE</text>
+                            </g>
+                        </g>
+
+                        <!-- LCP Badge that dissolves and transforms -->
+                        <g id="lcp-intro-badge">
+                            <circle cx="470" cy="285" r="90" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.25" />
+                            <circle cx="470" cy="285" r="140" fill="none" stroke="#FFFFFF" stroke-width="0.8" opacity="0.15" />
+
+                            <rect x="360" y="240" width="220" height="90" rx="6" fill="#FFFFFF" stroke="#0E1114" stroke-width="3" />
+                            <text x="470" y="302" fill="#0E1114" font-size="44" font-weight="900" text-anchor="middle" letter-spacing="4">LCP</text>
+
+                            <rect x="330" y="342" width="280" height="26" rx="3" fill="#141C24" stroke="#334155" stroke-width="1" />
+                            <text x="470" y="359" fill="#E2E8F0" font-size="11.5" font-weight="700" font-family="monospace" text-anchor="middle" letter-spacing="2">LOGÍSTICA CENTRO PAÍS</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Bottom Phases & Action -->
+            <div class="intro-mob-bottom">
+                <div class="intro-mob-phases">
+                    <div class="phase-chip @(CurrentPhase >= 1 ? "active" : "")">
+                        <span class="phase-dot"></span>
+                        <span>1. IDENTIDAD</span>
+                    </div>
+                    <div class="phase-chip @(CurrentPhase >= 2 ? "active" : "")">
+                        <span class="phase-dot"></span>
+                        <span>2. LA PAMPA</span>
+                    </div>
+                    <div class="phase-chip @(CurrentPhase >= 3 ? "active" : "")">
+                        <span class="phase-dot"></span>
+                        <span>3. CORREDORES</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-lcp-outline" @onclick="SkipIntro" style="flex: 1; border-color: rgba(255,255,255,0.25); color: #CBD5E1; padding: 12px; font-size: 0.82rem;">
+                        <i class="fa-solid fa-compass"></i>
+                        <span>Explorar Hub</span>
+                    </button>
+                    <button type="button" class="btn-mob-enter" @onclick='() => Nav.NavigateTo("/login")' style="flex: 1.2;">
+                        <span>Ingresar</span>
+                        <i class="fa-solid fa-arrow-right" style="font-size: 13px;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress line at the bottom -->
+            <div class="intro-mob-progress">
+                <div class="intro-mob-progress-bar" style="width: @(ProgressPercent)%;"></div>
+            </div>
+        </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- MAIN MOBILE LANDING SCREEN (Revealed after intro or directly on explore)  -->
+    <!-- ========================================================================= -->
+    <div class="landing-mob-content @(ShowIntro ? "landing-hidden" : "landing-visible")">
+        <!-- Technical Branding Header -->
+        <header class="landing-mob-header">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="landing-logo-badge">
+                    LCP
+                </div>
+                <div>
+                    <div style="font-weight: 800; font-size: 0.95rem; color: #FFFFFF; line-height: 1.1;">
+                        Logística Centro País
+                    </div>
+                    <div style="font-size: 0.65rem; color: #94A3B8; font-family: monospace;">
+                        HUB PAMPA CENTRAL · 36°37′S 64°17′W
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="ReplayIntro" style="border-radius: 20px; font-size: 0.7rem; color: #94A3B8; border-color: rgba(255,255,255,0.15);" title="Repetir animación cartográfica">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Intro</span>
+                </button>
+                <a href="/login" class="btn-lcp-primary btn-lcp-sm" style="font-size: 0.72rem; padding: 6px 12px; text-decoration: none;">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Ingresar</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <div class="landing-hero-card">
+            <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(194, 130, 30, 0.15); border: 1px solid rgba(194, 130, 30, 0.3); border-radius: 20px; padding: 4px 10px; margin-bottom: 8px;">
+                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #F59E0B;"></span>
+                <span style="font-size: 0.68rem; font-weight: 700; color: #F59E0B; letter-spacing: 0.5px;">NODO LOGÍSTICO ESTRATÉGICO PAMPEANO</span>
+            </div>
+
+            <h1 style="font-size: 1.35rem; font-weight: 900; color: #FFFFFF; line-height: 1.2; margin-bottom: 8px;">
+                El epicentro del transporte de cargas en la Argentina
+            </h1>
+
+            <p style="font-size: 0.8rem; color: #CBD5E1; line-height: 1.4; margin-bottom: 14px;">
+                Santa Rosa es el cruce obligado de corredores bioceánicos y patagónicos: conexión troncal entre Buenos Aires, Patagonia (Vaca Muerta), Cuyo y el Centro del País.
+            </p>
+
+            <a href="/login" class="btn-lcp-primary" style="text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; font-size: 0.95rem; font-weight: 800; box-shadow: 0 4px 16px rgba(194, 130, 30, 0.4);">
+                <i class="fa-solid fa-right-to-bracket"></i>
+                <span>Ingresar al Sistema (Login)</span>
+                <i class="fa-solid fa-arrow-right" style="font-size: 0.8rem;"></i>
+            </a>
+        </div>
+
+        <!-- 2D Map Card: Interactive Hub View -->
+        <div class="card-lcp" style="background: #0B0F14; border-color: #1E293B; padding: 14px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div>
+                    <div style="font-weight: 800; font-size: 0.9rem; color: #FFFFFF; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-map-location-dot" style="color: var(--lcp-gold);"></i>
+                        <span>Red Cartográfica La Pampa</span>
+                    </div>
+                    <div style="font-size: 0.68rem; color: #64748B;">4 Rutas Nacionales Convergentes</div>
+                </div>
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="ReplayIntro" style="font-size: 0.68rem; color: #94A3B8; border-color: #334155;">
+                    <i class="fa-solid fa-play"></i> Ver Animación
+                </button>
+            </div>
+
+            <!-- Mini SVG Map Display -->
+            <div style="background: #07090C; border-radius: 8px; padding: 6px; border: 1px solid #1E293B;">
+                <svg viewBox="0 0 940 600" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: auto; max-height: 28vh;">
+                    <rect width="940" height="600" fill="#0E1114" />
+                    <!-- Roads & Nodes -->
+                    <g transform="translate(140, 20)">
+                        <path d="M 85,385 L 85,135 L 92,135 L 92,126 L 82,126 L 82,118 L 380,118 L 380,18 L 540,18 L 540,545 C 530,540 518,528 505,515 C 490,503 470,495 448,490 C 425,485 395,480 365,478 C 335,476 305,466 280,452 C 255,438 230,424 205,412 C 180,400 150,392 120,384 C 105,381 92,382 85,385 Z" fill="#131B22" stroke="#FFFFFF" stroke-width="2" />
+                        <line x1="30" y1="75" x2="590" y2="75" stroke="#475569" stroke-width="2" />
+                        <line x1="460" y1="0" x2="460" y2="560" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="6 4" />
+                        <path d="M 460,240 L 400,320 L 285,360 L 120,380 L 20,410" fill="none" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="7 4" />
+                        <line x1="460" y1="240" x2="620" y2="240" stroke="#FFFFFF" stroke-width="3.5" />
+                        <!-- Central Hub Target -->
+                        <g transform="translate(460, 240)">
+                            <circle cx="0" cy="0" r="18" fill="none" stroke="#FFFFFF" stroke-width="1.5" class="radar-ping-ring" />
+                            <circle cx="0" cy="0" r="6" fill="#C2821E" />
+                            <text x="-160" y="-12" fill="#FFFFFF" font-size="14" font-weight="800">SANTA ROSA [LCP]</text>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Corridors Quick Breakdown -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; font-size: 0.72rem;">
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid #1E293B; border-radius: 6px; padding: 6px 8px;">
+                    <div style="font-weight: 700; color: #FFFFFF;">🛣️ RN 5 (615 KM)</div>
+                    <div style="color: #94A3B8; font-size: 0.65rem;">Directo a Buenos Aires</div>
+                </div>
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid #1E293B; border-radius: 6px; padding: 6px 8px;">
+                    <div style="font-weight: 700; color: #FFFFFF;">🛣️ RN 35</div>
+                    <div style="color: #94A3B8; font-size: 0.65rem;">Córdoba ➔ Bahía Blanca</div>
+                </div>
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid #1E293B; border-radius: 6px; padding: 6px 8px;">
+                    <div style="font-weight: 700; color: #FFFFFF;">🛣️ RN 152 (530 KM)</div>
+                    <div style="color: #94A3B8; font-size: 0.65rem;">Vaca Muerta &amp; Neuquén</div>
+                </div>
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid #1E293B; border-radius: 6px; padding: 6px 8px;">
+                    <div style="font-weight: 700; color: #FFFFFF;">🛣️ RN 188</div>
+                    <div style="color: #94A3B8; font-size: 0.65rem;">San Luis &amp; Cuyo</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategic Metrics Grid -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;">
+            <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 3px solid var(--lcp-gold);">
+                <div style="font-size: 1.4rem; font-weight: 900; color: var(--lcp-navy); line-height: 1;">4</div>
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--lcp-navy); margin-top: 4px;">Corredores Troncales</div>
+                <div style="font-size: 0.65rem; color: var(--lcp-text-muted);">RN 5, 35, 188, 152</div>
+            </div>
+
+            <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 3px solid var(--lcp-teal);">
+                <div style="font-size: 1.4rem; font-weight: 900; color: var(--lcp-teal); line-height: 1;">6</div>
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--lcp-navy); margin-top: 4px;">Dársenas Activas</div>
+                <div style="font-size: 0.65rem; color: var(--lcp-text-muted);">Carga, descarga y frío</div>
+            </div>
+
+            <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 3px solid #10B981;">
+                <div style="font-size: 1.4rem; font-weight: 900; color: #059669; line-height: 1;">530 km</div>
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--lcp-navy); margin-top: 4px;">Añelo / Vaca Muerta</div>
+                <div style="font-size: 0.65rem; color: var(--lcp-text-muted);">Eje de hidrocarburos</div>
+            </div>
+
+            <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 3px solid #6366F1;">
+                <div style="font-size: 1.4rem; font-weight: 900; color: #4F46E5; line-height: 1;">24/7</div>
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--lcp-navy); margin-top: 4px;">Operatividad Total</div>
+                <div style="font-size: 0.65rem; color: var(--lcp-text-muted);">Recepción continua</div>
+            </div>
+        </div>
+
+        <!-- Live Docks Status Preview -->
+        <div class="card-lcp" style="padding: 14px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="font-size: 0.88rem; font-weight: 800; color: var(--lcp-navy); display: flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-warehouse" style="color: var(--lcp-teal);"></i>
+                    <span>Estado en Vivo de Dársenas</span>
+                </h3>
+                <span class="badge-pill" style="background: #D1FAE5; color: #059669; font-size: 0.65rem; font-weight: 700;">OPERATIVO</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                @for (int i = 1; i <= 6; i++)
+                {
+                    var dockNum = i;
+                    var isBusy = dockNum == 2 || dockNum == 5;
+                    <div style="background: @(isBusy ? "#FEF3C7" : "#ECFDF5"); border: 1px solid @(isBusy ? "#FDE68A" : "#A7F3D0"); border-radius: 8px; padding: 6px; text-align: center;">
+                        <div style="font-weight: 800; font-size: 0.8rem; color: @(isBusy ? "#92400E" : "#065F46");">D-0@dockNum</div>
+                        <div style="font-size: 0.62rem; font-weight: 700; color: @(isBusy ? "#B45309" : "#047857");">@(isBusy ? "Ocupada" : "Disponible")</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Core Hub Features -->
+        <div style="margin-bottom: 14px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--lcp-text-muted); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px;">
+                Servicios Logísticos Integrales
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="card-lcp" style="margin-bottom: 0; padding: 12px; display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: var(--lcp-gold-light); color: var(--lcp-gold); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">
+                        <i class="fa-solid fa-truck-ramp-box"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 0.85rem; color: var(--lcp-navy);">Cross-Docking Ágil</div>
+                        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Transferencia directa camión a camión sin estadía prolongada.</div>
+                    </div>
+                </div>
+
+                <div class="card-lcp" style="margin-bottom: 0; padding: 12px; display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: var(--lcp-teal-light); color: var(--lcp-teal); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 0.85rem; color: var(--lcp-navy);">Almacenamiento Inteligente</div>
+                        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Depósitos secos y cámaras de frío en el predio base Santa Rosa.</div>
+                    </div>
+                </div>
+
+                <div class="card-lcp" style="margin-bottom: 0; padding: 12px; display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: #EDE9FE; color: #7C3AED; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">
+                        <i class="fa-solid fa-route"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 0.85rem; color: var(--lcp-navy);">Hojas de Ruta y Trazabilidad</div>
+                        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Control digital de hitos, pesaje y recepción satelital por chofer.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Evaluation Quick Roles Selector -->
+        <div class="card-lcp" style="background: linear-gradient(135deg, #F8FAFC 0%, #EEF2F6 100%); padding: 14px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="font-weight: 800; font-size: 0.85rem; color: var(--lcp-navy); display: flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-users" style="color: var(--lcp-teal);"></i>
+                    <span>Acceso Rápido por Rol (Evaluación)</span>
+                </div>
+                <span class="badge-pill" style="background: #E2E8F0; color: #475569; font-size: 0.65rem; font-weight: 700;">TESTING</span>
+            </div>
+            <div style="font-size: 0.72rem; color: var(--lcp-text-muted); margin-bottom: 10px;">
+                Seleccione un perfil para ingresar al sistema y evaluar las funcionalidades:
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;">
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/login")' style="border-left: 3px solid #EF4444; justify-content: flex-start; padding: 6px 8px;">
+                    <i class="fa-solid fa-shield-halved" style="color: #EF4444;"></i>
+                    <div style="text-align: left; line-height: 1.1;">
+                        <div style="font-weight: 700; font-size: 0.75rem;">Administrador</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">Roberto Gómez</div>
+                    </div>
+                </button>
+
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/login")' style="border-left: 3px solid #C2821E; justify-content: flex-start; padding: 6px 8px;">
+                    <i class="fa-solid fa-people-carry-box" style="color: #C2821E;"></i>
+                    <div style="text-align: left; line-height: 1.1;">
+                        <div style="font-weight: 700; font-size: 0.75rem;">Operador</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">Martín Benítez</div>
+                    </div>
+                </button>
+
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/login")' style="border-left: 3px solid #8B5CF6; justify-content: flex-start; padding: 6px 8px;">
+                    <i class="fa-solid fa-clipboard-check" style="color: #8B5CF6;"></i>
+                    <div style="text-align: left; line-height: 1.1;">
+                        <div style="font-weight: 700; font-size: 0.75rem;">Auditor</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">Lucía Pereyra</div>
+                    </div>
+                </button>
+
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/login")' style="border-left: 3px solid #0284C7; justify-content: flex-start; padding: 6px 8px;">
+                    <i class="fa-solid fa-building" style="color: #0284C7;"></i>
+                    <div style="text-align: left; line-height: 1.1;">
+                        <div style="font-weight: 700; font-size: 0.75rem;">Empresa Cliente</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">Dist. Pampeana</div>
+                    </div>
+                </button>
+            </div>
+
+            <div style="margin-top: 6px;">
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/login")' style="border-left: 3px solid #10B981; width: 100%; justify-content: flex-start; padding: 6px 8px;">
+                    <i class="fa-solid fa-truck" style="color: #10B981;"></i>
+                    <div style="text-align: left; line-height: 1.1;">
+                        <div style="font-weight: 700; font-size: 0.75rem;">Conductor Flota Oficial</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">Esteban Morales (Mercedes-Benz Actros)</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Predio Footer -->
+        <footer style="text-align: center; padding: 12px 4px 60px; font-size: 0.7rem; color: #94A3B8;">
+            <div style="font-weight: 700; color: var(--lcp-navy); margin-bottom: 2px;">
+                Centro Logístico Pampeano LCP
+            </div>
+            <div>Parque Industrial Santa Rosa · La Pampa, Argentina</div>
+            <div style="font-family: monospace; font-size: 0.65rem; color: #64748B; margin-top: 4px;">
+                LAT 36°37′00″S · LONG 64°17′00″W
+            </div>
+        </footer>
+
+        <!-- Sticky Bottom Access Bar -->
+        <div class="landing-sticky-cta">
+            <a href="/login" class="btn-lcp-primary" style="text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; font-weight: 800; font-size: 0.92rem; border-radius: 12px;">
+                <i class="fa-solid fa-right-to-bracket"></i>
+                <span>Ingresar al Sistema (Login)</span>
+                <i class="fa-solid fa-arrow-right" style="font-size: 0.8rem;"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.landing-mob-container {
+    position: relative;
+    width: 100%;
+    min-height: 100%;
+    background-color: var(--lcp-bg);
+    box-sizing: border-box;
+}
+
+.landing-hidden {
+    display: none;
+}
+
+.landing-visible {
+    display: block;
+    animation: fadeInLanding 0.4s ease-out;
+}
+
+@@keyframes fadeInLanding {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.intro-mob-overlay {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background-color: #07090C;
+    color: #FFFFFF;
+    padding: 14px 12px 18px;
+    box-sizing: border-box;
+    overflow: hidden;
+    z-index: 50;
+}
+
+.intro-mob-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+}
+
+.intro-mob-badge {
+    background: #FFFFFF;
+    color: #0E1114;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+}
+
+.intro-mob-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #94A3B8;
+    letter-spacing: 0.5px;
+}
+
+.btn-mob-skip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid #334155;
+    color: #CBD5E1;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.intro-mob-center {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0;
+}
+
+.intro-svg-box {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.intro-mob-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 10;
+}
+
+.intro-mob-phases {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.65rem;
+    font-family: monospace;
+}
+
+.phase-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #475569;
+    transition: color 0.3s;
+}
+
+.phase-chip.active {
+    color: #FAF8F5;
+    font-weight: 700;
+}
+
+.phase-chip .phase-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #334155;
+    transition: all 0.3s;
+}
+
+.phase-chip.active .phase-dot {
+    background: #FFFFFF;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+}
+
+.btn-mob-enter {
+    background: #FFFFFF;
+    color: #07090C;
+    border: none;
+    font-weight: 800;
+    font-size: 0.92rem;
+    padding: 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    transition: all 0.2s;
+}
+
+.intro-mob-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: #111D23;
+}
+
+.intro-mob-progress-bar {
+    height: 100%;
+    background: #FFFFFF;
+    transition: width 0.1s linear;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+}
+
+/* Landing Specific Styles */
+.landing-mob-content {
+    padding: 10px 10px 30px;
+}
+
+.landing-mob-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #111D23;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+    border: 1px solid #1E293B;
+}
+
+.landing-logo-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #C2821E, #28536B);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.9rem;
+    color: white;
+}
+
+.landing-hero-card {
+    background: linear-gradient(135deg, #111D23 0%, #192A33 60%, #28536B 100%);
+    border-radius: var(--radius-lg);
+    padding: 18px 16px;
+    color: white;
+    box-shadow: 0 8px 24px rgba(17, 29, 35, 0.2);
+    margin-bottom: 12px;
+    border: 1px solid #1E293B;
+}
+
+.landing-sticky-cta {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(0,0,0,0.06);
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+    box-sizing: border-box;
+    z-index: 99;
+}
+
+/* Map Animations */
+.intro-animating #lcp-intro-badge {
+    animation: fadeBadgeOut 0.8s 1.2s forwards ease-in-out;
+    transform-origin: 470px 285px;
+}
+
+.intro-animating .la-pampa-path-anim {
+    stroke-dasharray: 2400;
+    stroke-dashoffset: 2400;
+    animation: drawPampaOutline 1.5s 1.0s forwards cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+.intro-animating .map-route-line {
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    animation: drawRoutes 1.2s 1.8s forwards ease-out;
+}
+
+.intro-animating .map-node-element,
+.intro-animating .map-dest-card {
+    opacity: 0;
+    animation: fadeInElements 0.8s 2.2s forwards ease-out;
+}
+
+@@keyframes drawPampaOutline {
+    0% { stroke-dashoffset: 2400; fill: transparent; }
+    75% { stroke-dashoffset: 0; fill: transparent; }
+    100% { stroke-dashoffset: 0; fill: #131B22; }
+}
+
+@@keyframes drawRoutes {
+    to { stroke-dashoffset: 0; }
+}
+
+@@keyframes fadeInElements {
+    to { opacity: 1; }
+}
+
+@@keyframes fadeBadgeOut {
+    0% { opacity: 1; transform: scale(1); }
+    40% { opacity: 0.9; transform: scale(1.15); }
+    100% { opacity: 0; transform: scale(1.8); visibility: hidden; pointer-events: none; }
+}
+
+.radar-ping-ring {
+    animation: pingRing 2s infinite ease-out;
+    transform-origin: center;
+}
+
+@@keyframes pingRing {
+    0% { r: 6px; opacity: 1; }
+    100% { r: 24px; opacity: 0; }
+}
+</style>
+
+@code {
+    private bool ShowIntro = true;
+    private int CurrentPhase = 1;
+    private int ProgressPercent = 0;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Si el usuario ya está autenticado con sesión válida, va directo al dashboard
+        var isAuth = await TokenStorage.IsAuthenticatedAsync();
+        if (isAuth)
+        {
+            Nav.NavigateTo("/home");
+            return;
+        }
+
+        // Si la URL es explícitamente /landing, no corre la intro automática
+        var uri = Nav.Uri.ToLowerInvariant();
+        if (uri.EndsWith("/landing"))
+        {
+            ShowIntro = false;
+            return;
+        }
+
+        StartIntroSequence();
+    }
+
+    private void StartIntroSequence()
+    {
+        ShowIntro = true;
+        CurrentPhase = 1;
+        ProgressPercent = 0;
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        _ = RunIntroSequenceAsync(_cts.Token);
+    }
+
+    private async Task RunIntroSequenceAsync(CancellationToken token)
+    {
+        try
+        {
+            var totalDurationMs = 3800;
+            var intervalMs = 100;
+            var steps = totalDurationMs / intervalMs;
+
+            for (int i = 1; i <= steps; i++)
+            {
+                if (token.IsCancellationRequested) return;
+                await Task.Delay(intervalMs, token);
+
+                ProgressPercent = (int)((i / (double)steps) * 100);
+
+                if (i >= steps * 0.3 && CurrentPhase < 2)
+                {
+                    CurrentPhase = 2;
+                }
+                if (i >= steps * 0.65 && CurrentPhase < 3)
+                {
+                    CurrentPhase = 3;
+                }
+
+                await InvokeAsync(StateHasChanged);
+            }
+
+            // Al terminar la secuencia, revela la landing suavemente
+            await InvokeAsync(() =>
+            {
+                ShowIntro = false;
+                StateHasChanged();
+            });
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private void SkipIntro()
+    {
+        _cts?.Cancel();
+        ShowIntro = false;
+    }
+
+    private void ReplayIntro()
+    {
+        StartIntroSequence();
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

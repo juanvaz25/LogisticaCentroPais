@@ -47,7 +47,7 @@
     [Parameter] public string Title { get; set; } = "Logística Centro País";
 
     private UsuarioDto? CurrentUser;
-    private bool IsRootPage => Nav.Uri.EndsWith("/") || Nav.Uri.EndsWith("/home") || Nav.Uri.EndsWith("/login");
+    private bool IsRootPage => Nav.Uri.EndsWith("/home") || Nav.Uri.EndsWith("/login");
 
     protected override async Task OnInitializedAsync()
     {
@@ -61,7 +61,7 @@
 
     private void GoBack()
     {
-        Nav.NavigateTo("/");
+        Nav.NavigateTo("/home");
     }
 
     private string GetRoleBadgeClass(RolUsuario rol) => rol switch

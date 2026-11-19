@@ -1,4 +1,3 @@
-@page "/"
 @page "/home"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
@@ -265,15 +264,7 @@
         var isAuth = await TokenStorage.IsAuthenticatedAsync();
         if (!isAuth)
         {
-            var introShown = await TokenStorage.IsIntroShownAsync();
-            if (!introShown)
-            {
-                Nav.NavigateTo("/intro");
-            }
-            else
-            {
-                Nav.NavigateTo("/login");
-            }
+            Nav.NavigateTo("/");
             return;
         }
 

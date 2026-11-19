@@ -6,6 +6,14 @@
 @inject UiNotificationService Notifier
 
 <div style="padding: 10px 4px; display: flex; flex-direction: column; justify-content: center; min-height: 80vh;">
+    <!-- Top Back to Landing Button -->
+    <div style="margin-bottom: 8px;">
+        <button type="button" class="btn-lcp-outline btn-lcp-sm" style="border-radius: 20px; font-size: 0.75rem; color: #64748B; border-color: #CBD5E1;" @onclick='() => Nav.NavigateTo("/")'>
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Volver a Inicio / Mapa LCP</span>
+        </button>
+    </div>
+
     <!-- Logo & Welcome -->
     <div style="text-align: center; margin-bottom: 24px;">
         <div style="width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 18px; background: linear-gradient(135deg, #C2821E 0%, #28536B 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(194, 130, 30, 0.35);">
@@ -112,9 +120,9 @@
         </div>
 
         <div style="text-align: center; margin-top: 14px;">
-            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/intro")' style="border-radius: 20px; font-size: 0.75rem; color: #64748B;">
+            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/")' style="border-radius: 20px; font-size: 0.75rem; color: #64748B;">
                 <i class="fa-solid fa-rotate-left"></i>
-                <span>Ver Introducción Animada</span>
+                <span>Ver Introducción y Mapa LCP</span>
             </button>
         </div>
     </div>
@@ -134,7 +142,7 @@
     {
         if (await TokenStorage.IsAuthenticatedAsync())
         {
-            Nav.NavigateTo("/");
+            Nav.NavigateTo("/home");
         }
     }
 
@@ -160,7 +168,7 @@
             if (res.Exitoso)
             {
                 Notifier.Success($"Bienvenido/a {res.Usuario?.NombreCompleto}");
-                Nav.NavigateTo("/");
+                Nav.NavigateTo("/home");
             }
             else
             {

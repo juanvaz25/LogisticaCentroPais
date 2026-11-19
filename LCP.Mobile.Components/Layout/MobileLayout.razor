@@ -2,6 +2,7 @@
 @inject NavigationManager Nav
 @inject ITokenStorage TokenStorage
 @inject UiNotificationService Notifier
+@implements IDisposable
 
 <div class="mobile-viewport-container">
     <div class="mobile-phone-frame">
@@ -15,16 +16,16 @@
             </div>
         </div>
 
-        @if (!IsIntroPage)
+        @if (!IsIntroOrLandingPage)
         {
             <MobileHeader />
         }
 
-        <main class="mobile-body @(IsIntroPage ? "mobile-body-intro" : "")">
+        <main class="mobile-body @(IsIntroOrLandingPage ? "mobile-body-intro" : "")">
             @Body
         </main>
 
-        @if (!IsAuthPage && !IsIntroPage)
+        @if (IsAuthenticated && !IsAuthPage && !IsIntroOrLandingPage)
         {
             <MobileBottomNav />
         }
@@ -34,33 +35,67 @@
 </div>
 
 @code {
+    private bool IsAuthenticated = false;
+    private System.Threading.Timer? _sessionCheckTimer;
+
     private bool IsAuthPage => Nav.Uri.ToLowerInvariant().Contains("/login");
-    private bool IsIntroPage => Nav.Uri.ToLowerInvariant().Contains("/intro");
+    private bool IsIntroOrLandingPage
+    {
+        get
+        {
+            var path = new Uri(Nav.Uri).AbsolutePath.ToLowerInvariant();
+            return path == "/" || path == "/home/landing" || path.Contains("/intro") || path.Contains("/landing");
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += async (s, e) =>
         {
             await CheckSession();
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
         };
 
         await CheckSession();
+
+        // Chequeo periódico cada 30 segundos para detectar expiración de sesión por inactividad
+        _sessionCheckTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                await CheckSession();
+                StateHasChanged();
+            });
+        }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
 
     private async Task CheckSession()
     {
         var path = new Uri(Nav.Uri).AbsolutePath.ToLowerInvariant();
-        if (path.Contains("/login") || path.Contains("/intro"))
+        var isAuth = await TokenStorage.IsAuthenticatedAsync();
+        IsAuthenticated = isAuth;
+
+        // Rutas públicas: no requieren autenticación
+        if (path == "/" || path.Contains("/login") || path.Contains("/intro") || path.Contains("/landing"))
         {
             return;
         }
 
-        var isAuth = await TokenStorage.IsAuthenticatedAsync();
+        // Si intenta entrar a una pantalla protegida
         if (!isAuth)
         {
-            Notifier.Warning("Sesión vencida tras 30 minutos de inactividad. Por favor inicie sesión nuevamente.");
+            // Solo si realmente se venció una sesión activa previa
+            if (TokenStorage.CheckAndClearSessionExpired())
+            {
+                Notifier.Warning("Sesión vencida tras 30 minutos de inactividad. Por favor inicie sesión nuevamente.");
+            }
+
             Nav.NavigateTo("/login");
         }
+    }
+
+    public void Dispose()
+    {
+        _sessionCheckTimer?.Dispose();
     }
 }

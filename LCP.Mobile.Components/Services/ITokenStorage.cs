@@ -15,6 +15,8 @@ public interface ITokenStorage
     Task<bool> IsTokenExpiredAsync();
     Task TouchActivityAsync();
 
+    bool CheckAndClearSessionExpired();
+
     Task<bool> IsIntroShownAsync();
     Task SetIntroShownAsync(bool shown);
 

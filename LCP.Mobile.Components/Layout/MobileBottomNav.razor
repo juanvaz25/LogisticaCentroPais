@@ -1,7 +1,7 @@
 @inject NavigationManager Nav
 
 <nav class="mobile-bottom-nav">
-    <a href="/" class="nav-item @(IsActive("/") ? "active" : "")">
+    <a href="/home" class="nav-item @(IsActive("/home") ? "active" : "")">
         <i class="fa-solid fa-house"></i>
         <span>Inicio</span>
     </a>
@@ -39,9 +39,9 @@
         var current = new Uri(Nav.Uri).AbsolutePath.ToLowerInvariant();
         var target = path.ToLowerInvariant();
 
-        if (target == "/")
+        if (target == "/home")
         {
-            return current == "/" || current == "/home";
+            return current == "/home";
         }
         return current.StartsWith(target);
     }
