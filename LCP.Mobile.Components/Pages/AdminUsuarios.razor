@@ -85,27 +85,27 @@
                     </div>
 
                     <!-- Meta Details -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #F8FAFC; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.72rem;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.72rem; color: #CBD5E1;">
                         <div>
-                            <span style="color: #64748B;">Teléfono:</span>
-                            <strong style="color: var(--lcp-navy); margin-left: 4px;">@(string.IsNullOrWhiteSpace(user.Telefono) ? "S/D" : user.Telefono)</strong>
+                            <span style="color: #94A3B8;">Teléfono:</span>
+                            <strong style="color: #FFFFFF; margin-left: 4px;">@(string.IsNullOrWhiteSpace(user.Telefono) ? "S/D" : user.Telefono)</strong>
                         </div>
                         <div>
-                            <span style="color: #64748B;">Estado:</span>
+                            <span style="color: #94A3B8;">Estado:</span>
                             @if (user.Activo)
                             {
-                                <span style="color: #059669; font-weight: 700; margin-left: 4px;">● Activo</span>
+                                <span style="color: #10B981; font-weight: 700; margin-left: 4px;">● Activo</span>
                             }
                             else
                             {
-                                <span style="color: #DC2626; font-weight: 700; margin-left: 4px;">● Inactivo</span>
+                                <span style="color: #EF4444; font-weight: 700; margin-left: 4px;">● Inactivo</span>
                             }
                         </div>
                         @if (!string.IsNullOrWhiteSpace(user.EmpresaRazonSocial))
                         {
                             <div style="grid-column: span 2;">
-                                <span style="color: #64748B;">Empresa:</span>
-                                <strong style="color: var(--lcp-navy); margin-left: 4px;">@user.EmpresaRazonSocial</strong>
+                                <span style="color: #94A3B8;">Empresa:</span>
+                                <strong style="color: #FFFFFF; margin-left: 4px;">@user.EmpresaRazonSocial</strong>
                             </div>
                         }
                     </div>
@@ -321,12 +321,12 @@
 
     private string GetRolBg(RolUsuario rol) => rol switch
     {
-        RolUsuario.Administrador => "#FEE2E2",
-        RolUsuario.Operador => "#FEF3C7",
-        RolUsuario.Auditor => "#EDE9FE",
-        RolUsuario.Cliente => "#E0F2FE",
-        RolUsuario.Conductor => "#D1FAE5",
-        _ => "#F1F5F9"
+        RolUsuario.Administrador => "#331111",
+        RolUsuario.Operador => "#33220A",
+        RolUsuario.Auditor => "#1E1B4B",
+        RolUsuario.Cliente => "#082F49",
+        RolUsuario.Conductor => "#0D2E1F",
+        _ => "#182330"
     };
 
     private string GetInitials(string nombreCompleto)

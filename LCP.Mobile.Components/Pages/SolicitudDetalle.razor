@@ -36,11 +36,11 @@ else
             </div>
 
             <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
-                <span class="badge-pill" style="@(Solicitud.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background-color: #ECFDF5; color: #047857;" : "background-color: #EFF6FF; color: #1D4ED8;") font-size: 0.7rem;">
+                <span class="badge-pill" style="@(Solicitud.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;" : "background-color: #11283B; color: #60A5FA; border: 1px solid #1E4666;") font-size: 0.7rem;">
                     <i class="fa-solid @(Solicitud.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "fa-arrow-down" : "fa-arrow-up")"></i>
                     @Solicitud.TipoOperacionNombre
                 </span>
-                <span class="badge-pill" style="background-color: #F8FAFC; color: #334155; border: 1px solid #E2E8F0; font-size: 0.7rem;">
+                <span class="badge-pill" style="background-color: #182330; color: #CBD5E1; border: 1px solid var(--lcp-border); font-size: 0.7rem;">
                     <i class="fa-solid fa-truck"></i> @Solicitud.ModalidadNombre
                 </span>
             </div>
@@ -49,7 +49,7 @@ else
         <!-- Route & Travel Timeline Card -->
         <div class="card-lcp" style="padding: 16px;">
             <div class="card-header-clean" style="margin-bottom: 10px;">
-                <span style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">
+                <span style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">
                     <i class="fa-solid fa-map-location-dot" style="color: var(--lcp-gold); margin-right: 6px;"></i>
                     Ruta y Tramos
                 </span>
@@ -58,18 +58,18 @@ else
                 </span>
             </div>
 
-            <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; padding: 12px; border-radius: 12px; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #182330; border: 1px solid var(--lcp-border); padding: 12px; border-radius: 12px; margin-bottom: 12px;">
                 <div style="text-align: left; flex: 1;">
-                    <div style="font-size: 0.68rem; color: #64748B; text-transform: uppercase;">Origen</div>
-                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--lcp-navy);">@Solicitud.CiudadOrigen</div>
+                    <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Origen</div>
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">@Solicitud.CiudadOrigen</div>
                 </div>
                 <div style="padding: 0 10px; color: var(--lcp-gold); text-align: center;">
                     <i class="fa-solid fa-arrow-right"></i>
-                    <div style="font-size: 0.65rem; color: #64748B;">@Solicitud.DistanciaEstimadaKm km</div>
+                    <div style="font-size: 0.65rem; color: #94A3B8;">@Solicitud.DistanciaEstimadaKm km</div>
                 </div>
                 <div style="text-align: right; flex: 1;">
-                    <div style="font-size: 0.68rem; color: #64748B; text-transform: uppercase;">Destino</div>
-                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--lcp-navy);">@Solicitud.CiudadDestino</div>
+                    <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Destino</div>
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">@Solicitud.CiudadDestino</div>
                 </div>
             </div>
 
@@ -99,13 +99,13 @@ else
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px;">
-                <div style="background-color: #F8FAFC; border-radius: 8px; padding: 8px 10px;">
-                    <div style="font-size: 0.68rem; color: #64748B;">PESO DECLARADO</div>
-                    <div style="font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">@Solicitud.PesoTotalKg.ToString("N0") kg</div>
+                <div style="background-color: #182330; border: 1px solid var(--lcp-border); border-radius: 8px; padding: 8px 10px;">
+                    <div style="font-size: 0.68rem; color: #94A3B8;">PESO DECLARADO</div>
+                    <div style="font-size: 1rem; font-weight: 800; color: #FFFFFF;">@Solicitud.PesoTotalKg.ToString("N0") kg</div>
                 </div>
-                <div style="background-color: #F8FAFC; border-radius: 8px; padding: 8px 10px;">
-                    <div style="font-size: 0.68rem; color: #64748B;">VOLUMEN TOTAL</div>
-                    <div style="font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">@Solicitud.VolumenTotalM3 m³</div>
+                <div style="background-color: #182330; border: 1px solid var(--lcp-border); border-radius: 8px; padding: 8px 10px;">
+                    <div style="font-size: 0.68rem; color: #94A3B8;">VOLUMEN TOTAL</div>
+                    <div style="font-size: 1rem; font-weight: 800; color: #FFFFFF;">@Solicitud.VolumenTotalM3 m³</div>
                 </div>
             </div>
 
@@ -117,7 +117,7 @@ else
         <!-- Actor info (Conductor & Operador) -->
         <div class="card-lcp" style="padding: 16px;">
             <div class="card-header-clean" style="margin-bottom: 10px;">
-                <span style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">
+                <span style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">
                     <i class="fa-solid fa-users" style="color: #6366F1; margin-right: 6px;"></i>
                     Personal Asignado
                 </span>
@@ -125,24 +125,24 @@ else
 
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #ECFDF5; color: #10B981; display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #0D2E1F; border: 1px solid #15573B; color: #10B981; display: flex; align-items: center; justify-content: center;">
                         <i class="fa-solid fa-truck"></i>
                     </div>
                     <div>
-                        <div style="font-size: 0.68rem; color: #64748B; text-transform: uppercase;">Conductor Asignado</div>
-                        <div style="font-size: 0.85rem; font-weight: 700; color: var(--lcp-navy);">
+                        <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Conductor Asignado</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">
                             @(Solicitud.ConductorNombreCompleto ?? "Pendiente de Asignación")
                         </div>
                     </div>
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #FEF3C7; color: var(--lcp-gold); display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #33220A; border: 1px solid #573C10; color: var(--lcp-gold); display: flex; align-items: center; justify-content: center;">
                         <i class="fa-solid fa-people-carry-box"></i>
                     </div>
                     <div>
-                        <div style="font-size: 0.68rem; color: #64748B; text-transform: uppercase;">Responsable en Depósito</div>
-                        <div style="font-size: 0.85rem; font-weight: 700; color: var(--lcp-navy);">
+                        <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Responsable en Depósito</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">
                             @(Solicitud.ResponsableDepositoNombre ?? "Martín Benítez (Operador de Turno)")
                         </div>
                     </div>

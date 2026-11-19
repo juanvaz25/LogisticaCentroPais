@@ -33,7 +33,7 @@
         @foreach (var tab in TabOptions)
         {
             <button class="btn-lcp-outline btn-lcp-sm"
-                    style="@(ActiveTab == tab ? "background-color: var(--lcp-teal); color: white; border-color: var(--lcp-teal);" : "background-color: white; color: var(--lcp-text-muted);") font-size: 0.75rem; white-space: nowrap; border-radius: 20px; padding: 5px 12px;"
+                    style="@(ActiveTab == tab ? "background-color: var(--lcp-teal); color: white; border-color: var(--lcp-teal);" : "background-color: #182330; color: #94A3B8; border-color: var(--lcp-border);") font-size: 0.75rem; white-space: nowrap; border-radius: 20px; padding: 5px 12px;"
                     @onclick="() => ActiveTab = tab">
                 @tab
             </button>
@@ -65,7 +65,7 @@
                 <div class="card-header-clean" style="margin-bottom: 8px; padding-bottom: 8px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-weight: 800; font-size: 0.85rem; color: var(--lcp-navy);">@sol.CodigoSolicitud</span>
-                        <span class="badge-pill" style="@(sol.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background-color: #ECFDF5; color: #047857;" : "background-color: #EFF6FF; color: #1D4ED8;") font-size: 0.65rem;">
+                        <span class="badge-pill" style="@(sol.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;" : "background-color: #11283B; color: #60A5FA; border: 1px solid #1E4666;") font-size: 0.65rem;">
                             @(sol.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "📥 Arribo" : "📤 Despacho")
                         </span>
                     </div>
@@ -74,7 +74,7 @@
                     </span>
                 </div>
 
-                <div style="font-size: 0.88rem; font-weight: 700; color: var(--lcp-navy); margin-bottom: 4px;">
+                <div style="font-size: 0.88rem; font-weight: 700; color: #FFFFFF; margin-bottom: 4px;">
                     @sol.DescripcionMercaderia
                 </div>
 
@@ -84,19 +84,19 @@
 
                 <!-- Route & Dársena Badges -->
                 <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; font-size: 0.72rem;">
-                    <div style="background-color: #F1F5F9; padding: 3px 8px; border-radius: 6px; color: var(--lcp-navy);">
+                    <div style="background-color: #182330; border: 1px solid var(--lcp-border); padding: 3px 8px; border-radius: 6px; color: #FFFFFF;">
                         <i class="fa-solid fa-location-dot" style="color: var(--lcp-gold);"></i> @sol.CiudadOrigen <i class="fa-solid fa-arrow-right" style="font-size: 8px;"></i> @sol.CiudadDestino
                     </div>
-                    <div style="background-color: #F1F5F9; padding: 3px 8px; border-radius: 6px; color: var(--lcp-navy);">
-                        <i class="fa-solid fa-warehouse" style="color: var(--lcp-teal);"></i> @sol.DarsenaCodigo
+                    <div style="background-color: #182330; border: 1px solid var(--lcp-border); padding: 3px 8px; border-radius: 6px; color: #FFFFFF;">
+                        <i class="fa-solid fa-warehouse" style="color: #38BDF8;"></i> @sol.DarsenaCodigo
                     </div>
-                    <div style="background-color: #F1F5F9; padding: 3px 8px; border-radius: 6px; color: var(--lcp-navy);">
+                    <div style="background-color: #182330; border: 1px solid var(--lcp-border); padding: 3px 8px; border-radius: 6px; color: #FFFFFF;">
                         <i class="fa-solid fa-truck"></i> @(sol.ModalidadTransporte == ModalidadTransporte.FlotaLCP ? "Flota LCP" : "Chofer Propio")
                     </div>
                 </div>
 
                 <!-- Footer with Weight, Volume, Time and Arrow -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F8FAFC; padding-top: 8px; font-size: 0.72rem; color: #64748B;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--lcp-border); padding-top: 8px; font-size: 0.72rem; color: #94A3B8;">
                     <div>
                         <span><strong>@sol.PesoTotalKg.ToString("N0")</strong> kg</span> • 
                         <span><strong>@sol.VolumenTotalM3</strong> m³</span>

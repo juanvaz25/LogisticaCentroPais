@@ -429,10 +429,28 @@ html, body {
 }
 
 /* General Dark Mode compatibility overrides for legacy inline light elements */
-[style*="background: #F8FAFC"], [style*="background-color: #F8FAFC"],
-[style*="background: #F1F5F9"], [style*="background-color: #F1F5F9"] {
-    background-color: #182330 !important;
+[style*="background: white"], [style*="background:white"],
+[style*="background-color: white"], [style*="background-color:white"],
+[style*="background: #fff"], [style*="background:#fff"],
+[style*="background: #ffffff"], [style*="background:#ffffff"],
+[style*="background: #FFFFFF"], [style*="background:#FFFFFF"],
+[style*="background-color: #fff"], [style*="background-color:#fff"],
+[style*="background-color: #ffffff"], [style*="background-color:#ffffff"],
+[style*="background-color: #FFFFFF"], [style*="background-color:#FFFFFF"],
+[style*="background: #F8FAFC"], [style*="background:#F8FAFC"],
+[style*="background-color: #F8FAFC"], [style*="background-color:#F8FAFC"],
+[style*="background: #F1F5F9"], [style*="background:#F1F5F9"],
+[style*="background-color: #F1F5F9"], [style*="background-color:#F1F5F9"],
+[style*="background: #E2E8F0"], [style*="background-color: #E2E8F0"],
+[style*="background: #EFECE6"], [style*="background-color: #EFECE6"],
+[style*="background: #FAF8F5"], [style*="background-color: #FAF8F5"] {
+    background-color: #131B24 !important;
     border-color: var(--lcp-border) !important;
+    color: #F1F5F9 !important;
+}
+
+[style*="color: var(--lcp-navy)"], [style*="color: #0E1114"], [style*="color: #192A33"], [style*="color: #1E293B"], [style*="color: #334155"] {
+    color: #FFFFFF !important;
 }
 
 /* Modals Mobile Friendly */

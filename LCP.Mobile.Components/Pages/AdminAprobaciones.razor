@@ -48,15 +48,15 @@
                     <div class="card-lcp" style="margin-bottom: 0; padding: 14px; border-left: 4px solid var(--lcp-gold);">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                             <div>
-                                <h3 style="font-weight: 800; font-size: 0.95rem; color: var(--lcp-navy);">@emp.RazonSocial</h3>
+                                <h3 style="font-weight: 800; font-size: 0.95rem; color: #FFFFFF;">@emp.RazonSocial</h3>
                                 <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIT: @emp.CUIT • Rubro: @emp.Rubro</div>
                             </div>
-                            <span class="badge-pill" style="background: #FEF3C7; color: #D97706; font-size: 0.68rem; font-weight: 700;">
+                            <span class="badge-pill" style="background: #33220A; color: #FBBF24; border: 1px solid #573C10; font-size: 0.68rem; font-weight: 700;">
                                 Pendiente
                             </span>
                         </div>
 
-                        <div style="background: #F8FAFC; padding: 8px 10px; border-radius: 8px; font-size: 0.74rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px;">
+                        <div style="background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; font-size: 0.74rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; color: #CBD5E1;">
                             <div><i class="fa-solid fa-location-dot" style="color: #64748B; width: 14px;"></i> @emp.Domicilio, @emp.Localidad (@emp.Provincia)</div>
                             <div><i class="fa-solid fa-envelope" style="color: #64748B; width: 14px;"></i> @emp.EmailContacto</div>
                             <div><i class="fa-solid fa-phone" style="color: #64748B; width: 14px;"></i> @emp.TelefonoContacto</div>
@@ -95,18 +95,18 @@
                     <div class="card-lcp" style="margin-bottom: 0; padding: 14px; border-left: 4px solid var(--lcp-teal);">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                             <div>
-                                <h3 style="font-weight: 800; font-size: 0.95rem; color: var(--lcp-navy);">@ch.NombreCompleto</h3>
-                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIL: @ch.CUIL • Patente: <strong style="color: var(--lcp-navy);">@ch.PatenteCamion</strong></div>
+                                <h3 style="font-weight: 800; font-size: 0.95rem; color: #FFFFFF;">@ch.NombreCompleto</h3>
+                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIL: @ch.CUIL • Patente: <strong style="color: #FFFFFF;">@ch.PatenteCamion</strong></div>
                             </div>
-                            <span class="badge-pill" style="background: #FEF3C7; color: #D97706; font-size: 0.68rem; font-weight: 700;">
+                            <span class="badge-pill" style="background: #33220A; color: #FBBF24; border: 1px solid #573C10; font-size: 0.68rem; font-weight: 700;">
                                 Pendiente
                             </span>
                         </div>
 
-                        <div style="background: #F8FAFC; padding: 8px 10px; border-radius: 8px; font-size: 0.74rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px;">
-                            <div><i class="fa-solid fa-phone" style="color: #64748B; width: 14px;"></i> WhatsApp: @ch.CelularWhatsApp</div>
-                            <div><i class="fa-solid fa-envelope" style="color: #64748B; width: 14px;"></i> @ch.Email</div>
-                            <div><i class="fa-solid fa-weight-hanging" style="color: #64748B; width: 14px;"></i> Capacidad: @ch.CapacidadCargaKg.ToString("N0") Kg / @ch.CapacidadVolumenM3.ToString("N0") m³</div>
+                        <div style="background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; font-size: 0.74rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; color: #CBD5E1;">
+                            <div><i class="fa-solid fa-phone" style="color: #94A3B8; width: 14px;"></i> WhatsApp: @ch.CelularWhatsApp</div>
+                            <div><i class="fa-solid fa-envelope" style="color: #94A3B8; width: 14px;"></i> @ch.Email</div>
+                            <div><i class="fa-solid fa-weight-hanging" style="color: #94A3B8; width: 14px;"></i> Capacidad: @ch.CapacidadCargaKg.ToString("N0") Kg / @ch.CapacidadVolumenM3.ToString("N0") m³</div>
                         </div>
 
                         <div style="display: flex; justify-content: flex-end; gap: 8px;">
@@ -128,10 +128,11 @@
 
 <style>
     .active-tab-btn {
-        background: white !important;
-        color: var(--lcp-navy) !important;
+        background: #182330 !important;
+        color: #FFFFFF !important;
+        border: 1px solid var(--lcp-teal) !important;
         font-weight: 800 !important;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.08) !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.4) !important;
     }
 </style>
 

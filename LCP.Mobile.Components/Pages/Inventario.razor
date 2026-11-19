@@ -23,18 +23,18 @@
     </div>
 
     <!-- Aggregate Totals -->
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: white; padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--lcp-border);">
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--lcp-surface); padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--lcp-border);">
         <div style="text-align: center;">
-            <div style="font-size: 1.1rem; font-weight: 800; color: var(--lcp-navy);">@FilteredLotes.Count()</div>
-            <div style="font-size: 0.65rem; color: #64748B; text-transform: uppercase;">Lotes</div>
+            <div style="font-size: 1.1rem; font-weight: 800; color: #FFFFFF;">@FilteredLotes.Count()</div>
+            <div style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">Lotes</div>
         </div>
         <div style="text-align: center; border-left: 1px solid var(--lcp-border); border-right: 1px solid var(--lcp-border);">
-            <div style="font-size: 1.1rem; font-weight: 800; color: var(--lcp-teal);">@FilteredLotes.Sum(l => l.CantidadUnidades).ToString("N0")</div>
-            <div style="font-size: 0.65rem; color: #64748B; text-transform: uppercase;">Unidades</div>
+            <div style="font-size: 1.1rem; font-weight: 800; color: #38BDF8;">@FilteredLotes.Sum(l => l.CantidadUnidades).ToString("N0")</div>
+            <div style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">Unidades</div>
         </div>
         <div style="text-align: center;">
             <div style="font-size: 1.1rem; font-weight: 800; color: var(--lcp-gold);">@FilteredLotes.Sum(l => l.PesoKg).ToString("N0")</div>
-            <div style="font-size: 0.65rem; color: #64748B; text-transform: uppercase;">Kg Total</div>
+            <div style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">Kg Total</div>
         </div>
     </div>
 
@@ -77,22 +77,22 @@
                 </div>
 
                 <!-- Grid specs -->
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #F8FAFC; padding: 8px; border-radius: 8px; margin-bottom: 10px; text-align: center;">
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #182330; border: 1px solid var(--lcp-border); padding: 8px; border-radius: 8px; margin-bottom: 10px; text-align: center;">
                     <div>
-                        <div style="font-size: 0.62rem; color: #64748B;">UNID.</div>
-                        <div style="font-size: 0.82rem; font-weight: 800; color: var(--lcp-navy);">@lote.CantidadUnidades</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">UNID.</div>
+                        <div style="font-size: 0.82rem; font-weight: 800; color: #FFFFFF;">@lote.CantidadUnidades</div>
                     </div>
                     <div>
-                        <div style="font-size: 0.62rem; color: #64748B;">BULTOS</div>
-                        <div style="font-size: 0.82rem; font-weight: 800; color: var(--lcp-navy);">@lote.CantidadBultosCajas</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">BULTOS</div>
+                        <div style="font-size: 0.82rem; font-weight: 800; color: #FFFFFF;">@lote.CantidadBultosCajas</div>
                     </div>
                     <div>
-                        <div style="font-size: 0.62rem; color: #64748B;">PESO</div>
-                        <div style="font-size: 0.82rem; font-weight: 800; color: var(--lcp-navy);">@lote.PesoKg.ToString("N0") k</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">PESO</div>
+                        <div style="font-size: 0.82rem; font-weight: 800; color: #FFFFFF;">@lote.PesoKg.ToString("N0") k</div>
                     </div>
                     <div>
-                        <div style="font-size: 0.62rem; color: #64748B;">VOL.</div>
-                        <div style="font-size: 0.82rem; font-weight: 800; color: var(--lcp-navy);">@lote.VolumenM3 m³</div>
+                        <div style="font-size: 0.62rem; color: #94A3B8;">VOL.</div>
+                        <div style="font-size: 0.82rem; font-weight: 800; color: #FFFFFF;">@lote.VolumenM3 m³</div>
                     </div>
                 </div>
 

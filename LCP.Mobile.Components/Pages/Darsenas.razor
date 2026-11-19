@@ -17,7 +17,7 @@
     </div>
 
     <!-- Quick Status Legend -->
-    <div style="display: flex; justify-content: space-between; background: white; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--lcp-border); font-size: 0.72rem;">
+    <div style="display: flex; justify-content: space-between; background: var(--lcp-surface); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--lcp-border); font-size: 0.72rem; color: #CBD5E1;">
         <div style="display: flex; align-items: center; gap: 6px;">
             <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #10B981;"></span>
             <span>Libre (@ListaDarsenas.Count(d => d.EstadoActual == EstadoDarsena.Libre))</span>
@@ -48,10 +48,10 @@
             <div class="card-lcp" style="padding: 14px; border-left: 4px solid @GetDockColor(d.EstadoActual);">
                 <div class="card-header-clean" style="margin-bottom: 8px; padding-bottom: 8px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <div style="width: 28px; height: 28px; border-radius: 8px; background-color: #F1F5F9; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; color: var(--lcp-navy);">
+                        <div style="width: 28px; height: 28px; border-radius: 8px; background-color: #182330; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; color: #FFFFFF; border: 1px solid var(--lcp-border);">
                             @d.NumeroDarsena
                         </div>
-                        <span style="font-weight: 800; font-size: 0.92rem; color: var(--lcp-navy);">@d.Codigo</span>
+                        <span style="font-weight: 800; font-size: 0.92rem; color: #FFFFFF;">@d.Codigo</span>
                     </div>
                     <span class="badge-pill" style="@GetDockBadgeStyle(d.EstadoActual)">
                         @d.EstadoActual.ToString()
@@ -76,7 +76,7 @@
                         <span>Ocupación: <strong>@d.VolumenOcupadoM3 m³</strong> / @d.CapacidadMaximaM3 m³</span>
                         <span><strong>@pctOcupado%</strong></span>
                     </div>
-                    <div style="height: 6px; background-color: #E2E8F0; border-radius: 3px; overflow: hidden;">
+                    <div style="height: 6px; background-color: #1F2D3D; border-radius: 3px; overflow: hidden;">
                         <div style="height: 100%; width: @pctOcupado%; background-color: @(pctOcupado > 80 ? "#EF4444" : pctOcupado > 40 ? "#F59E0B" : "#10B981"); border-radius: 3px;"></div>
                     </div>
                 </div>
@@ -207,10 +207,10 @@
 
     private string GetDockBadgeStyle(EstadoDarsena estado) => estado switch
     {
-        EstadoDarsena.Libre => "background-color: #ECFDF5; color: #047857;",
-        EstadoDarsena.TurnoAsignado => "background-color: #EFF6FF; color: #1D4ED8;",
-        EstadoDarsena.Ocupada => "background-color: #FEF3C7; color: #B45309;",
-        EstadoDarsena.Mantenimiento => "background-color: #F1F5F9; color: #475569;",
-        _ => "background-color: #F1F5F9; color: #475569;"
+        EstadoDarsena.Libre => "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;",
+        EstadoDarsena.TurnoAsignado => "background-color: #11283B; color: #60A5FA; border: 1px solid #1E4666;",
+        EstadoDarsena.Ocupada => "background-color: #33220A; color: #FBBF24; border: 1px solid #573C10;",
+        EstadoDarsena.Mantenimiento => "background-color: #182330; color: #94A3B8; border: 1px solid var(--lcp-border);",
+        _ => "background-color: #182330; color: #94A3B8;"
     };
 }

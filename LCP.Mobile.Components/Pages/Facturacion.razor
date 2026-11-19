@@ -60,18 +60,18 @@
                     </span>
                 </div>
 
-                <div style="font-size: 0.85rem; font-weight: 700; color: var(--lcp-navy); margin-bottom: 4px;">
+                <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF; margin-bottom: 4px;">
                     <i class="fa-solid fa-building" style="margin-right: 4px; color: #94A3B8;"></i>@liq.ClienteRazonSocial
                 </div>
 
-                <div style="font-size: 0.72rem; color: var(--lcp-text-muted); background: #F8FAFC; padding: 8px; border-radius: 6px; margin-bottom: 10px;">
+                <div style="font-size: 0.72rem; color: #CBD5E1; background: #182330; border: 1px solid var(--lcp-border); padding: 8px; border-radius: 6px; margin-bottom: 10px;">
                     @liq.VariablesAplicadasResumen
                 </div>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F8FAFC; padding-top: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--lcp-border); padding-top: 8px;">
                     <div>
-                        <div style="font-size: 0.65rem; color: #64748B;">TOTAL LIQUIDADO</div>
-                        <div style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-teal);">$@liq.ImporteTotal.ToString("N2")</div>
+                        <div style="font-size: 0.65rem; color: #94A3B8;">TOTAL LIQUIDADO</div>
+                        <div style="font-size: 1.15rem; font-weight: 800; color: #38BDF8;">$@liq.ImporteTotal.ToString("N2")</div>
                     </div>
 
                     @if (CurrentUser?.Rol == RolUsuario.Auditor || CurrentUser?.Rol == RolUsuario.Administrador)
@@ -198,9 +198,9 @@
 
     private string GetLiqBadgeStyle(EstadoLiquidacion estado) => estado switch
     {
-        EstadoLiquidacion.Validada => "background-color: #ECFDF5; color: #047857;",
-        EstadoLiquidacion.Observada => "background-color: #FEF2F2; color: #DC2626;",
-        _ => "background-color: #FEF3C7; color: #B45309;"
+        EstadoLiquidacion.Validada => "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;",
+        EstadoLiquidacion.Observada => "background-color: #331111; color: #F87171; border: 1px solid #551D1D;",
+        _ => "background-color: #33220A; color: #FBBF24; border: 1px solid #573C10;"
     };
 }
 

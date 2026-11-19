@@ -41,15 +41,15 @@
                 </span>
             </div>
 
-            <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.78rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #182330; border: 1px solid var(--lcp-border); padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.78rem;">
                 <div>
-                    <div style="font-size: 0.65rem; color: #64748B;">ORIGEN</div>
-                    <strong style="color: var(--lcp-navy);">@Viaje.Origen</strong>
+                    <div style="font-size: 0.65rem; color: #94A3B8;">ORIGEN</div>
+                    <strong style="color: #FFFFFF;">@Viaje.Origen</strong>
                 </div>
                 <div style="color: var(--lcp-gold);"><i class="fa-solid fa-arrow-right"></i></div>
                 <div style="text-align: right;">
-                    <div style="font-size: 0.65rem; color: #64748B;">DESTINO</div>
-                    <strong style="color: var(--lcp-navy);">@Viaje.Destino</strong>
+                    <div style="font-size: 0.65rem; color: #94A3B8;">DESTINO</div>
+                    <strong style="color: #FFFFFF;">@Viaje.Destino</strong>
                 </div>
             </div>
 
@@ -72,56 +72,56 @@
             <div style="display: flex; flex-direction: column; gap: 14px;">
                 <!-- Step 1 -->
                 <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 1 ? "background: #10B981; color: white;" : "background: #E2E8F0; color: #64748B;")">
+                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 1 ? "background: #10B981; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
                         @if (CurrentStep > 1) { <i class="fa-solid fa-check"></i> } else { <span>1</span> }
                     </div>
                     <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">Viaje Asignado y Aceptado</div>
-                        <div style="font-size: 0.7rem; color: #64748B;">Vehículo verificado y documentación lista</div>
+                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">Viaje Asignado y Aceptado</div>
+                        <div style="font-size: 0.7rem; color: #94A3B8;">Vehículo verificado y documentación lista</div>
                     </div>
                 </div>
 
                 <!-- Step 2 -->
                 <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 2 ? "background: #10B981; color: white;" : CurrentStep == 1 ? "background: #F59E0B; color: white;" : "background: #E2E8F0; color: #64748B;")">
+                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 2 ? "background: #10B981; color: white;" : CurrentStep == 1 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
                         @if (CurrentStep > 2) { <i class="fa-solid fa-check"></i> } else { <span>2</span> }
                     </div>
                     <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">En Ruta hacia Origen</div>
-                        <div style="font-size: 0.7rem; color: #64748B;">Camión en desplazamiento para levantar carga</div>
+                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">En Ruta hacia Origen</div>
+                        <div style="font-size: 0.7rem; color: #94A3B8;">Camión en desplazamiento para levantar carga</div>
                     </div>
                 </div>
 
                 <!-- Step 3 -->
                 <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 3 ? "background: #10B981; color: white;" : CurrentStep == 2 ? "background: #F59E0B; color: white;" : "background: #E2E8F0; color: #64748B;")">
+                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 3 ? "background: #10B981; color: white;" : CurrentStep == 2 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
                         @if (CurrentStep > 3) { <i class="fa-solid fa-check"></i> } else { <span>3</span> }
                     </div>
                     <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">Carga en Origen Completada</div>
-                        <div style="font-size: 0.7rem; color: #64748B;">Mercadería estibada y precintos colocados</div>
+                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">Carga en Origen Completada</div>
+                        <div style="font-size: 0.7rem; color: #94A3B8;">Mercadería estibada y precintos colocados</div>
                     </div>
                 </div>
 
                 <!-- Step 4 -->
                 <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 4 ? "background: #10B981; color: white;" : CurrentStep == 3 ? "background: #F59E0B; color: white;" : "background: #E2E8F0; color: #64748B;")">
+                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 4 ? "background: #10B981; color: white;" : CurrentStep == 3 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
                         @if (CurrentStep > 4) { <i class="fa-solid fa-check"></i> } else { <span>4</span> }
                     </div>
                     <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">En Tránsito hacia Base LCP</div>
-                        <div style="font-size: 0.7rem; color: #64748B;">Ruta provincial hacia Santa Rosa</div>
+                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">En Tránsito hacia Base LCP</div>
+                        <div style="font-size: 0.7rem; color: #94A3B8;">Ruta provincial hacia Santa Rosa</div>
                     </div>
                 </div>
 
                 <!-- Step 5 -->
                 <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 5 ? "background: #10B981; color: white;" : CurrentStep == 4 ? "background: #F59E0B; color: white;" : "background: #E2E8F0; color: #64748B;")">
+                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 5 ? "background: #10B981; color: white;" : CurrentStep == 4 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
                         @if (CurrentStep >= 5) { <i class="fa-solid fa-check"></i> } else { <span>5</span> }
                     </div>
                     <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">En Predio Dársena LCP</div>
-                        <div style="font-size: 0.7rem; color: #64748B;">Arribado a balanza para descarga del operador</div>
+                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">En Predio Dársena LCP</div>
+                        <div style="font-size: 0.7rem; color: #94A3B8;">Arribado a balanza para descarga del operador</div>
                     </div>
                 </div>
             </div>

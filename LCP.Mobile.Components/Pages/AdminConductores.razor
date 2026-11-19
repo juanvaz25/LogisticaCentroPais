@@ -82,28 +82,28 @@
                     </div>
 
                     <!-- Meta Details -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #F8FAFC; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.72rem;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.72rem; color: #CBD5E1;">
                         <div>
-                            <span style="color: #64748B;">Tipo:</span>
-                            <strong style="color: var(--lcp-navy); margin-left: 4px;">@(c.TipoConductor == TipoConductor.FlotaLCP ? "Flota Oficial LCP" : "Chofer Propio")</strong>
+                            <span style="color: #94A3B8;">Tipo:</span>
+                            <strong style="color: #FFFFFF; margin-left: 4px;">@(c.TipoConductor == TipoConductor.FlotaLCP ? "Flota Oficial LCP" : "Chofer Propio")</strong>
                         </div>
                         <div>
-                            <span style="color: #64748B;">Celular:</span>
-                            <strong style="color: var(--lcp-navy); margin-left: 4px;">@c.CelularWhatsApp</strong>
+                            <span style="color: #94A3B8;">Celular:</span>
+                            <strong style="color: #FFFFFF; margin-left: 4px;">@c.CelularWhatsApp</strong>
                         </div>
                         <div>
-                            <span style="color: #64748B;">Carga Máx:</span>
-                            <strong style="color: var(--lcp-navy); margin-left: 4px;">@c.CapacidadCargaKg.ToString("N0") Kg</strong>
+                            <span style="color: #94A3B8;">Carga Máx:</span>
+                            <strong style="color: #FFFFFF; margin-left: 4px;">@c.CapacidadCargaKg.ToString("N0") Kg</strong>
                         </div>
                         <div>
-                            <span style="color: #64748B;">Volumen:</span>
-                            <strong style="color: var(--lcp-navy); margin-left: 4px;">@c.CapacidadVolumenM3.ToString("N0") m³</strong>
+                            <span style="color: #94A3B8;">Volumen:</span>
+                            <strong style="color: #FFFFFF; margin-left: 4px;">@c.CapacidadVolumenM3.ToString("N0") m³</strong>
                         </div>
                         @if (!string.IsNullOrWhiteSpace(c.ClienteRazonSocial))
                         {
                             <div style="grid-column: span 2;">
-                                <span style="color: #64748B;">Empresa Cliente:</span>
-                                <strong style="color: var(--lcp-navy); margin-left: 4px;">@c.ClienteRazonSocial</strong>
+                                <span style="color: #94A3B8;">Empresa Cliente:</span>
+                                <strong style="color: #FFFFFF; margin-left: 4px;">@c.ClienteRazonSocial</strong>
                             </div>
                         }
                     </div>
@@ -347,10 +347,10 @@
 
     private string GetEstadoBg(EstadoPostulacionAlta estado) => estado switch
     {
-        EstadoPostulacionAlta.Aprobada => "#D1FAE5",
-        EstadoPostulacionAlta.PendienteRevision => "#FEF3C7",
-        EstadoPostulacionAlta.Rechazada => "#FEE2E2",
-        _ => "#F1F5F9"
+        EstadoPostulacionAlta.Aprobada => "#0D2E1F",
+        EstadoPostulacionAlta.PendienteRevision => "#33220A",
+        EstadoPostulacionAlta.Rechazada => "#331111",
+        _ => "#182330"
     };
 }
 
