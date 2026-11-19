@@ -6,21 +6,21 @@
 @inject UiNotificationService Notifier
 
 <div style="padding: 10px 4px; display: flex; flex-direction: column; justify-content: center; min-height: 80vh;">
-    <!-- Top Back to Landing Button -->
+    <!-- Top Back to Intro Button -->
     <div style="margin-bottom: 8px;">
-        <button type="button" class="btn-lcp-outline btn-lcp-sm" style="border-radius: 20px; font-size: 0.75rem; color: #64748B; border-color: #CBD5E1;" @onclick='() => Nav.NavigateTo("/")'>
+        <button type="button" class="btn-lcp-outline btn-lcp-sm" style="border-radius: 20px; font-size: 0.75rem; color: #CBD5E1; border-color: #2A3B4E;" @onclick='() => Nav.NavigateTo("/")'>
             <i class="fa-solid fa-arrow-left"></i>
-            <span>Volver a Inicio / Mapa LCP</span>
+            <span>Volver a la Introducción y Mapa</span>
         </button>
     </div>
 
     <!-- Logo & Welcome -->
     <div style="text-align: center; margin-bottom: 24px;">
-        <div style="width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 18px; background: linear-gradient(135deg, #C2821E 0%, #28536B 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(194, 130, 30, 0.35);">
+        <div style="width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 18px; background: linear-gradient(135deg, #C2821E 0%, #28536B 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(194, 130, 30, 0.4);">
             <i class="fa-solid fa-truck-ramp-box" style="font-size: 28px; color: white;"></i>
         </div>
-        <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--lcp-navy); margin-bottom: 4px;">Logística Centro País</h2>
-        <p style="font-size: 0.85rem; color: var(--lcp-text-muted);">Acceso Unificado al Hub Logístico Pampeano</p>
+        <h2 style="font-size: 1.45rem; font-weight: 900; color: #FFFFFF; margin-bottom: 4px;">Logística Centro País</h2>
+        <p style="font-size: 0.85rem; color: #94A3B8;">Acceso Unificado al Hub Logístico Pampeano</p>
     </div>
 
     <!-- Login Card -->
@@ -48,11 +48,11 @@
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 0.82rem;">
-                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--lcp-text-muted);">
-                    <input type="checkbox" @bind="loginModel.Recordarme" style="accent-color: var(--lcp-teal);" />
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #CBD5E1;">
+                    <input type="checkbox" @bind="loginModel.Recordarme" style="accent-color: var(--lcp-gold);" />
                     <span>Recordar sesión</span>
                 </label>
-                <span style="color: var(--lcp-teal); font-weight: 600;">¿Olvidó su clave?</span>
+                <span style="color: var(--lcp-gold); font-weight: 600;">¿Olvidó su clave?</span>
             </div>
 
             <button type="submit" class="btn-lcp-primary" disabled="@IsLoading">
@@ -120,7 +120,7 @@
         </div>
 
         <div style="text-align: center; margin-top: 14px;">
-            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/")' style="border-radius: 20px; font-size: 0.75rem; color: #64748B;">
+            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/")' style="border-radius: 20px; font-size: 0.78rem; color: #CBD5E1; border-color: #2A3B4E;">
                 <i class="fa-solid fa-rotate-left"></i>
                 <span>Ver Introducción y Mapa LCP</span>
             </button>
