@@ -13,8 +13,10 @@ public static class DbInitializer
     {
         await context.Database.EnsureCreatedAsync();
 
-        try
+        if (context.Database.IsSqlServer())
         {
+            try
+            {
             await context.Database.ExecuteSqlRawAsync(@"
                 IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('SolicitudesOperacion') AND name = 'LoteInventarioId')
                 BEGIN
@@ -94,6 +96,7 @@ public static class DbInitializer
             ");
         }
         catch { }
+        }
     }
 
     public static async Task SeedAsync(LcpDbContext context)

@@ -27,6 +27,10 @@ Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
 
+# Local database files
+*.db
+LogisticaCentroPais.db
+
 # Documentacion privada del proyecto
 Documentacion/
 

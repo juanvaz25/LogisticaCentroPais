@@ -23,6 +23,8 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Backend unificado para el Nodo Logístico de Santa Rosa, La Pampa. Expone endpoints REST y SignalR Hubs."
     });
 
+    c.CustomSchemaIds(type => type.FullName ?? type.Name);
+
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "Encabezado de autorización JWT. Formato: 'Bearer {token}'",
@@ -53,7 +55,10 @@ var provider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
 if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
 {
     var conn = builder.Configuration.GetConnectionString("SqlServerConnection");
-    builder.Services.AddDbContext<LcpDbContext>(options => options.UseSqlServer(conn));
+    builder.Services.AddDbContext<LcpDbContext>(options => options.UseSqlServer(conn, sqlOptions =>
+    {
+        sqlOptions.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null);
+    }));
 }
 else
 {
@@ -126,34 +131,42 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// 7. Seed Database automatically on startup
+// 7. Seed Database automatically on startup con proteccion contra caidas de inicio (500.30)
+string? startupDbError = null;
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<LcpDbContext>();
-    if (args.Contains("--reset-db"))
+    try
     {
-        await DbInitializer.ResetDatabaseToDemoAsync(db);
-        if (args.Contains("--exit"))
+        var db = scope.ServiceProvider.GetRequiredService<LcpDbContext>();
+        if (args.Contains("--reset-db"))
         {
-            Console.WriteLine("RESET_DB_COMPLETED_SUCCESSFULLY");
-            return;
+            await DbInitializer.ResetDatabaseToDemoAsync(db);
+            if (args.Contains("--exit"))
+            {
+                Console.WriteLine("RESET_DB_COMPLETED_SUCCESSFULLY");
+                return;
+            }
+        }
+        else
+        {
+            await DbInitializer.SeedAsync(db);
         }
     }
-    else
+    catch (Exception ex)
     {
-        await DbInitializer.SeedAsync(db);
+        startupDbError = ex.Message + (ex.InnerException != null ? " (" + ex.InnerException.Message + ")" : "");
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Error al inicializar la base de datos en el arranque del servicio.");
     }
 }
 
-// 8. Configure HTTP pipeline
-if (app.Environment.IsDevelopment())
+// 8. Configure HTTP pipeline (Swagger habilitado tanto en Desarrollo como en Produccion)
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Logística Centro País API v1");
-    });
-}
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Logística Centro País API v1");
+    c.RoutePrefix = "swagger";
+});
 
 // Middleware de Seguridad HTTP (Hardening de encabezados)
 app.Use(async (context, next) =>
@@ -174,6 +187,43 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Pagina de estado y diagnostico inicial en la raiz del servidor
+app.MapGet("/", () => Results.Content($@"<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='utf-8'/>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'/>
+    <title>LCP API - Logística Centro País</title>
+    <style>
+        body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 2rem; background: #0F172A; color: #F8FAFC; }}
+        .card {{ background: #1E293B; border-radius: 12px; padding: 2rem; max-width: 680px; margin: 2rem auto; border: 1px solid #334155; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }}
+        h1 {{ color: #38BDF8; margin-top: 0; font-size: 1.8rem; border-bottom: 2px solid #0D9488; padding-bottom: 0.5rem; }}
+        .badge {{ display: inline-block; padding: 0.4rem 0.9rem; border-radius: 9999px; font-weight: bold; font-size: 0.85rem; }}
+        .badge-ok {{ background: #065F46; color: #34D399; border: 1px solid #059669; }}
+        .badge-err {{ background: #881337; color: #FDA4AF; border: 1px solid #E11D48; }}
+        .btn {{ display: inline-block; background: #0284C7; color: white; text-decoration: none; padding: 0.75rem 1.5rem; border-radius: 6px; font-weight: bold; margin-top: 1rem; transition: background 0.2s; }}
+        .btn:hover {{ background: #0369A1; }}
+        .alert {{ background: #450A0A; border: 1px solid #B91C1C; padding: 1.2rem; border-radius: 8px; margin-top: 1.5rem; color: #FCA5A5; font-size: 0.95rem; line-height: 1.5; }}
+        code {{ background: #0F172A; padding: 2px 6px; border-radius: 4px; color: #FDE047; font-family: Consolas, monospace; }}
+    </style>
+</head>
+<body>
+    <div class='card'>
+        <h1>Logística Centro País (LCP)</h1>
+        <p>Servidor Web API y SignalR Hubs en ejecución (.NET 8).</p>
+        <p>Estado del servicio: <span class='badge {(startupDbError == null ? "badge-ok" : "badge-err")}'>{(startupDbError == null ? "En línea / Base de datos conectada" : "En línea / Error de conexión a Base de Datos")}</span></p>
+        <p><a class='btn' href='/swagger'>Abrir Documentación Swagger (/swagger)</a></p>
+        {(startupDbError != null ? $@"<div class='alert'>
+            <strong>Diagnóstico de Base de Datos:</strong>
+            <p style='margin: 0.5rem 0;'>{startupDbError}</p>
+            <p style='font-size: 0.85rem; color: #CBD5E1; margin-bottom: 0;'>
+                <strong>Solución:</strong> Abra el archivo <code>appsettings.Production.json</code> y asegúrese de que el campo <code>Password=...</code> tenga su contraseña real de MonsterASP (no los asteriscos '********' que muestra el panel por privacidad).
+            </p>
+        </div>" : "")}
+    </div>
+</body>
+</html>", "text/html"));
 
 // Endpoint de mantenimiento administrativo protegido contra accesos no autorizados.
 // Requiere autenticación con rol Administrador O proveer el encabezado seguro 'X-Admin-Secret-Key'.
