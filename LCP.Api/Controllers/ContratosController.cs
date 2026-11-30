@@ -243,9 +243,11 @@ public class ContratosController : ControllerBase
     }
 
     [HttpPost("{id}/cargar-factura")]
+    [Consumes("multipart/form-data")]
     [Authorize(Roles = "Cliente,Administrador")]
-    public async Task<ActionResult> CargarFacturaPago(int id, [FromForm] IFormFile archivo)
+    public async Task<ActionResult> CargarFacturaPago(int id, [FromForm] CargarFacturaFormDto form)
     {
+        var archivo = form?.Archivo;
         if (archivo == null || archivo.Length == 0)
         {
             return BadRequest(new { Mensaje = "Debe adjuntar el archivo de la factura o comprobante de pago." });
@@ -365,3 +367,12 @@ public class ContratosController : ControllerBase
         return Ok(new { Mensaje = $"Dársena #{contrato.Darsena?.Codigo} habilitada formalmente para {contrato.ClienteEmpresa?.RazonSocial}. Ya puede operar y cargar stock." });
     }
 }
+
+/// <summary>
+/// Modelo de formulario para la carga de comprobante o factura de pago de contrato
+/// </summary>
+public class CargarFacturaFormDto
+{
+    public IFormFile Archivo { get; set; } = null!;
+}
+

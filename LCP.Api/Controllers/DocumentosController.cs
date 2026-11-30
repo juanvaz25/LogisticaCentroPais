@@ -23,14 +23,16 @@ public class DocumentosController : ControllerBase
     }
 
     [HttpPost("subir")]
+    [Consumes("multipart/form-data")]
     [AllowAnonymous] // Chofer applicants may upload without JWT during registration
-    public async Task<ActionResult<DocumentoAdjuntoDto>> SubirDocumento(
-        [FromForm] IFormFile archivo,
-        [FromForm] string tipoDocumento,
-        [FromForm] int? solicitudOperacionId,
-        [FromForm] int? liquidacionId,
-        [FromForm] int? conductorId)
+    public async Task<ActionResult<DocumentoAdjuntoDto>> SubirDocumento([FromForm] SubirDocumentoFormDto form)
     {
+        var archivo = form.Archivo;
+        var tipoDocumento = form.TipoDocumento ?? "Documento";
+        var solicitudOperacionId = form.SolicitudOperacionId;
+        var liquidacionId = form.LiquidacionId;
+        var conductorId = form.ConductorId;
+
         if (archivo == null || archivo.Length == 0)
         {
             return BadRequest(new { Mensaje = "No se ha seleccionado ningún archivo." });
@@ -178,3 +180,16 @@ public class DocumentosController : ControllerBase
         }).ToList());
     }
 }
+
+/// <summary>
+/// Modelo de formulario para la subida de documentos adjuntos
+/// </summary>
+public class SubirDocumentoFormDto
+{
+    public IFormFile Archivo { get; set; } = null!;
+    public string TipoDocumento { get; set; } = "Documento";
+    public int? SolicitudOperacionId { get; set; }
+    public int? LiquidacionId { get; set; }
+    public int? ConductorId { get; set; }
+}
+
