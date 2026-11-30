@@ -2,7 +2,7 @@
 // Logística Centro País (LCP) - SignalR Real-Time Client Helper
 // ==========================================================================
 
-const LCP_API_URL = "http://localhost:5152";
+const LCP_API_URL = window.LCP_API_URL || (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:5152" : "https://logisticacentropais.runasp.net");
 
 function getCookie(name) {
     const value = `; ${document.cookie}`;

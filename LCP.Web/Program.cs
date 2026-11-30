@@ -8,7 +8,12 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 
 // 2. Configure Typed HttpClient for Web API
-var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"] ?? "http://localhost:5152";
+var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+if (string.IsNullOrEmpty(apiBaseUrl) || apiBaseUrl.Contains("tu-api") || (!builder.Environment.IsDevelopment() && apiBaseUrl.Contains("localhost")))
+{
+    apiBaseUrl = "https://logisticacentropais.runasp.net";
+}
+
 builder.Services.AddHttpClient<ILcpApiClient, LcpApiClient>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);

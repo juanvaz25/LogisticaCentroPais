@@ -73,11 +73,11 @@ public class LcpApiClient : ILcpApiClient
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Error al conectar con la API en LoginAsync. ¿Está encendida LCP.Api en el puerto 5152?");
+            _logger.LogError(ex, "Error al conectar con la API en LoginAsync ({BaseAddress})", _http.BaseAddress);
             return new LoginResponseDto
             {
                 Exitoso = false,
-                Mensaje = "No se pudo conectar con el servidor central de la API (puerto 5152). Asegúrese de que LCP.Api esté en ejecución."
+                Mensaje = $"No se pudo conectar con el servidor central de la API en {_http.BaseAddress}. Asegúrese de que el servicio API esté en línea."
             };
         }
         catch (Exception ex)
