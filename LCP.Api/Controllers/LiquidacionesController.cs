@@ -9,6 +9,17 @@ using LCP.Shared.Enums;
 
 namespace LCP.Api.Controllers;
 
+/// <summary>
+/// CONTROLADOR: Facturación Comercial, Liquidaciones y Auditoría Contable
+/// =====================================================================
+/// CONSIGNAS Y PRINCIPIO DE SEGREGACIÓN DE FUNCIONES (Separation of Duties):
+/// 1. Emisión Automática: Las liquidaciones se generan automáticamente tras completarse
+///    un contrato de alquiler o una operación de descarga física (`ILiquidacionService`).
+/// 2. Estado Inicial: Toda liquidación nace en `PendienteDeAuditoria` para evitar facturaciones erróneas.
+/// 3. Rol Auditor: Solo el Auditor o Administrador pueden aprobar o rechazar (`AuditarLiquidacion`).
+/// 4. Control de Respaldo Documental: No se permite validar una liquidación a menos que exista un
+///    comprobante, remito o factura comercial cargada y respaldada en el sistema.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -21,6 +32,9 @@ public class LiquidacionesController : ControllerBase
         _db = db;
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Obtener listado de liquidaciones con soporte para filtros por estado y rol RBAC.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<List<LiquidacionDto>>> GetLiquidaciones([FromQuery] EstadoLiquidacion? estado)
     {

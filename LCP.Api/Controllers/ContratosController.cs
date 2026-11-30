@@ -13,6 +13,17 @@ using LCP.Shared.Enums;
 
 namespace LCP.Api.Controllers;
 
+/// <summary>
+/// CONTROLADOR: Gestión de Contratos de Alquiler de Dársenas
+/// ========================================================
+/// CONSIGNAS Y REGLAS DE NEGOCIO IMPLEMENTADAS:
+/// - Ciclo de vida completo de arrendamiento de dársenas:
+///   1. Solicitud de alquiler por parte de la empresa cliente (planes Trimestral, Semestral o Anual).
+///   2. Revisión técnica y aprobación por el rol Auditor (con cálculo de tarifa paramétrica).
+///   3. Carga segura del comprobante/factura de pago por la empresa cliente.
+///   4. Habilitación formal de la dársena por el Auditor, actualizando el patio en tiempo real (SignalR).
+/// - Control de acceso basado en roles (RBAC: Cliente, Auditor, Administrador).
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -31,6 +42,10 @@ public class ContratosController : ControllerBase
         _patioHub = patioHub;
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Listado de contratos de dársenas.
+    /// FILTRADO RBAC: Si el usuario autenticado tiene rol 'Cliente', solo se listan los contratos pertenecientes a su empresa.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<List<ContratoAlquilerDarsenaDto>>> GetContratos()
     {

@@ -155,6 +155,16 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// Middleware de Seguridad HTTP (Hardening de encabezados)
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.Append("X-Frame-Options", "SAMEORIGIN");
+    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+    context.Response.Headers.Append("X-XSS-Protection", "1; mode=block");
+    await next();
+});
+
 app.UseStaticFiles();
 app.UseRouting();
 
@@ -165,11 +175,22 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapPost("/api/dev/reset-db", async (LcpDbContext db) =>
+// Endpoint de mantenimiento administrativo protegido contra accesos no autorizados.
+// Requiere autenticación con rol Administrador O proveer el encabezado seguro 'X-Admin-Secret-Key'.
+app.MapPost("/api/dev/reset-db", async (HttpContext httpContext, LcpDbContext db, IConfiguration config) =>
 {
+    var expectedSecret = config["AdminSecretKey"] ?? "LCP_Deploy_Secret_2026!";
+    var providedSecret = httpContext.Request.Headers["X-Admin-Secret-Key"].ToString();
+    var isUserAdmin = httpContext.User.IsInRole("Administrador");
+
+    if (!isUserAdmin && !string.Equals(providedSecret, expectedSecret, StringComparison.Ordinal))
+    {
+        return Results.Json(new { Mensaje = "Acceso denegado: Se requiere rol de Administrador o clave de despliegue válida." }, statusCode: StatusCodes.Status403Forbidden);
+    }
+
     await DbInitializer.ResetDatabaseToDemoAsync(db);
-    return Results.Ok(new { Mensaje = "Base de datos inicializada limpiamente. Solo usuario Administrador configurado." });
-}).AllowAnonymous();
+    return Results.Ok(new { Mensaje = "Base de datos inicializada limpiamente. Solo usuario Administrador, 6 dársenas libres y tarifas configuradas." });
+});
 
 // SignalR Hub endpoints
 app.MapHub<PatioHub>("/hubs/patio");

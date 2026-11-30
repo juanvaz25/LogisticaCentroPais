@@ -7,6 +7,16 @@ using LCP.Shared.DTOs;
 
 namespace LCP.Api.Controllers;
 
+/// <summary>
+/// CONTROLADOR: Calendario Logístico y Planificación de Actividades
+/// ===============================================================
+/// REGLAS DE NEGOCIO Y CONTROL DE ACCESO:
+/// 1. Coordinación de Actividades del Nodo: Permite agendar turnos de muelle, mantenimiento preventivo
+///    de dársenas, reuniones operativas con transportistas y auditorías de inventario.
+/// 2. Restricción de Creación: Exclusivamente los usuarios con rol 'Administrador' poseen privilegios
+///    para crear o eliminar actividades de la agenda oficial (`[Authorize(Roles = "Administrador")]`).
+/// 3. Filtros Temporales: Permite consultas por fecha exacta o rangos de inicio/fin (FullCalendar compatible).
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -19,6 +29,9 @@ public class CalendarioController : ControllerBase
         _db = db;
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Obtener eventos y actividades del calendario con soporte de rangos.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<List<TareaCalendarioDto>>> GetTareas([FromQuery] string? fecha, [FromQuery] string? start, [FromQuery] string? end)
     {

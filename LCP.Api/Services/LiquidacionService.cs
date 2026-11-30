@@ -6,6 +6,17 @@ using LCP.Shared.Enums;
 
 namespace LCP.Api.Services;
 
+/// <summary>
+/// SERVICIO DE DOMINIO: Algoritmo Paramétrico de Liquidación y Facturación
+/// =======================================================================
+/// REGLAS DE NEGOCIO IMPLEMENTADAS:
+/// 1. Liquidación de Alquiler de Dársena:
+///    - Aplica la tarifa vigente según el plan (Trimestral, Semestral o Anual).
+/// 2. Liquidación de Operación Logística (Despacho / Arribo):
+///    - Para Flota LCP: Tarifa(Distancia) + Tarifa(Peso) + Tarifa(Volumen) + Cargo Fijo de Operación en Muelle.
+///    - Para Chofer Propio: Únicamente Cargo Fijo de Operación en Muelle y estadía de descarga.
+/// 3. Principio de Idempotencia: Si ya existe una liquidación para la solicitud, retorna la existente sin duplicar importes.
+/// </summary>
 public interface ILiquidacionService
 {
     Task<Liquidacion> GenerarLiquidacionPorContratoDarsenaAsync(ContratoAlquilerDarsena contrato);

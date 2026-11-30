@@ -10,6 +10,19 @@ using LCP.Shared.Enums;
 
 namespace LCP.Api.Controllers;
 
+/// <summary>
+/// CONTROLADOR: Gestión de Choferes, Transportistas y Flota de Vehículos
+/// =====================================================================
+/// REGLAS DE NEGOCIO Y MODELO RELACIONAL (TERCERA FORMA NORMAL):
+/// 1. Conductor Flota LCP (`TipoConductor.FlotaLCP`):
+///    - Vehículo y chofer oficial contratado por Logística Centro País.
+///    - Creado por el Administrador con alta inmediata, contraseña provisoria y notificación por email.
+/// 2. Chofer Propio / Tercerizado (`TipoConductor.ChoferPropio`):
+///    - Postulado por una empresa cliente con sus propios camiones (patente, capacidad kg/m³).
+///    - Requiere documentación habilitante (licencia de conducir y póliza de seguro del camión).
+///    - Ingresa en estado `PendienteRevision` hasta que un Auditor o Administrador valida los datos.
+///    - Al aprobarse, se activa automáticamente su cuenta de `Usuario` (Rol Conductor) para acceder a la app móvil.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -24,6 +37,11 @@ public class ConductoresController : ControllerBase
         _emailService = emailService;
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Listado de conductores con filtros por estado de postulación y tipo de flota.
+    /// FILTRADO RBAC: Si el usuario es un Cliente, el backend restringe la consulta estrictamente
+    /// a los choferes asociados a su CUIT/Empresa.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult> GetConductores([FromQuery] EstadoPostulacionAlta? estado, [FromQuery] TipoConductor? tipo)
     {

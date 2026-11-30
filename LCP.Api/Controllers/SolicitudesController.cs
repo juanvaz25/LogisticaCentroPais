@@ -13,6 +13,23 @@ using LCP.Shared.Enums;
 
 namespace LCP.Api.Controllers;
 
+/// <summary>
+/// CONTROLADOR: Gestión de Solicitudes Operativas, Hoja de Ruta, Despacho, Arribo y Control Físico
+/// ===============================================================================================
+/// CONSIGNAS ACADÉMICAS Y ARQUITECTURA DEL NODO LOGÍSTICO (Santa Rosa, La Pampa):
+/// 1. RUTAS PAMPEANAS Y DISTANCIAS:
+///    - El centro opera como nodo pivotante en Santa Rosa, conectando corredores pampeanos
+///      (General Pico, Realicó, General Acha, Toay, Eduardo Castex, 25 de Mayo, CABA).
+///    - Distinción entre 'Flota LCP' (doble tramo: ida y vuelta) y 'Chofer Propio' (tramo simple).
+///    - Cálculo de tiempos estimados a 70 km/h promedio en camión de carga pesada.
+/// 2. CICLO DE VIDA COMPLETO DE LA OPERACIÓN:
+///    - Solicitud Borrador/Pendiente (creada por la Empresa Cliente).
+///    - Asignación de Turno y Dársena (confirmada por el Operador de Patio verificando m³).
+///    - En Tránsito / En Ruta (seguimiento por hitos GPS/hoja de ruta del Chofer).
+///    - Arribo a Muelle (notificación en dársena vía WebSockets SignalR).
+///    - Control Físico de Descarga (realizado EXCLUSIVAMENTE por el Operador de Patio).
+///    - Creación/Deducción de Lote en `LotesInventario` y Generación Automática de `Liquidacion`.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -31,6 +48,10 @@ public class SolicitudesController : ControllerBase
         _chatHub = chatHub;
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Obtener listado de solicitudes con filtrado por rol y estado.
+    /// IMPLEMENTACIÓN: Eager loading (Include) de Clientes, Dársenas, Choferes, Viajes y Lotes.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<List<SolicitudOperacionDto>>> GetSolicitudes([FromQuery] EstadoSolicitud? estado)
     {

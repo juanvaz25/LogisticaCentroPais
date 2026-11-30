@@ -11,6 +11,15 @@ using LCP.Shared.Enums;
 
 namespace LCP.Api.Controllers;
 
+/// <summary>
+/// CONTROLADOR: Gestión de Dársenas y Muelle de Patio Logístico
+/// =============================================================
+/// CONSIGNAS ACADÉMICAS CUBIERTAS:
+/// - Control de muelles de carga, descarga y cross-docking del Centro de Transferencia (Santa Rosa, La Pampa).
+/// - Notificaciones en tiempo real vía WebSockets mediante SignalR (IHubContext<PatioHub>).
+/// - Cálculo dinámico de ocupación volumétrica (m³) sumando lotes de inventario alojados.
+/// - Control de acceso por Roles (RBAC: Administrador y Operador autorizados a cambiar estados).
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -25,8 +34,15 @@ public class DarsenasController : ControllerBase
         _patioHub = patioHub;
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Obtener el estado consolidado de las 6 dársenas del centro logístico.
+    /// IMPLEMENTACIÓN EN CÓDIGO:
+    /// 1. Consulta las dársenas físicas ordenadas por número junto a su cliente arrendatario (Eager Loading con Include).
+    /// 2. Realiza un GroupBy en LotesInventario para sumar el volumen total (m³) ocupado actualmente por dársena.
+    /// 3. Mapea la información al DTO transferible consumido tanto por LCP.Web MVC como por LCP.Mobile Blazor.
+    /// </summary>
     [HttpGet]
-    [AllowAnonymous] // Public and authenticated can view the patio overview
+    [AllowAnonymous] // Permite visualización pública/anónima del mapa de patio en la pantalla principal
     public async Task<ActionResult<List<DarsenaDto>>> GetDarsenas()
     {
         var darsenas = await _db.Darsenas
@@ -58,6 +74,9 @@ public class DarsenasController : ControllerBase
         return Ok(dtos);
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Obtener detalle técnico individual de una dársena específica por ID.
+    /// </summary>
     [HttpGet("{id}")]
     public async Task<ActionResult<DarsenaDto>> GetDarsena(int id)
     {
@@ -88,6 +107,14 @@ public class DarsenasController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Cambio de Estado Operativo de Dársena (Libre, Ocupada, Mantenimiento, Reservada)
+    /// IMPLEMENTACIÓN EN CÓDIGO & TIEMPO REAL:
+    /// 1. Valida permisos del usuario con rol 'Operador' o 'Administrador' (RBAC).
+    /// 2. Actualiza el estado en la base de datos relacional y persiste los cambios en EF Core.
+    /// 3. Emite un evento SignalR ("DarsenaActualizada") vía WebSocket hacia TODOS los clientes conectados
+    ///    (pantalla de monitoreo web y app móvil), refrescando la vista sin recargar la página.
+    /// </summary>
     [HttpPut("{id}/estado")]
     [Authorize(Roles = "Operador,Administrador")]
     public async Task<ActionResult<DarsenaDto>> ActualizarEstado(int id, [FromBody] ActualizarEstadoDarsenaDto dto)
@@ -126,7 +153,7 @@ public class DarsenasController : ControllerBase
             ProximoTurnoDetalle = darsena.ProximoTurnoDetalle
         };
 
-        // Real-time broadcast to SignalR clients!
+        // Transmisión reactiva en tiempo real por SignalR hacia Web y Móvil
         await _patioHub.Clients.All.SendAsync("DarsenaActualizada", darsenaDto);
 
         return Ok(darsenaDto);

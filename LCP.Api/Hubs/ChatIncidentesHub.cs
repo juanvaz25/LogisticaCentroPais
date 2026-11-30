@@ -6,6 +6,14 @@ using LCP.Shared.DTOs;
 
 namespace LCP.Api.Hubs;
 
+/// <summary>
+/// HUB SIGNALR: Comunicación Bidireccional de Chat e Incidentes en Tiempo Real
+/// ===========================================================================
+/// PATRÓN DE DISEÑO & PROTOCOLO:
+/// - Implementa WebSockets / Long Polling mediante ASP.NET Core SignalR.
+/// - Maneja el concepto de "Grupos" (Groups) para aislar cada conversación/operación.
+/// - Autenticación JWT vía Query String ('access_token') validada en handshake inicial.
+/// </summary>
 [Authorize]
 public class ChatIncidentesHub : Hub
 {
@@ -16,6 +24,9 @@ public class ChatIncidentesHub : Hub
         _chatAuth = chatAuth;
     }
 
+    /// <summary>
+    /// Vincula la conexión activa del cliente a la sala de chat correspondiente tras verificar autorización.
+    /// </summary>
     public async Task UnirseConversacion(string conversacionId)
     {
         var user = Context.User;
@@ -31,11 +42,17 @@ public class ChatIncidentesHub : Hub
         }
     }
 
+    /// <summary>
+    /// Remueve la conexión activa del grupo al abandonar la pantalla o cerrar el chat.
+    /// </summary>
     public async Task SalirConversacion(string conversacionId)
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, conversacionId);
     }
 
+    /// <summary>
+    /// Difunde un mensaje a todos los miembros actualmente suscritos al grupo de la conversación.
+    /// </summary>
     public async Task EnviarMensaje(MensajeChatDto mensaje)
     {
         var user = Context.User;
@@ -51,6 +68,9 @@ public class ChatIncidentesHub : Hub
         }
     }
 
+    /// <summary>
+    /// Emite una alerta prioritaria de incidente en ruta a todos los integrantes del grupo (Cliente, Operador, Chofer).
+    /// </summary>
     public async Task ReportarIncidente(MensajeChatDto incidente)
     {
         var user = Context.User;

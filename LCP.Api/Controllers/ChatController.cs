@@ -13,6 +13,17 @@ using LCP.Shared.Enums;
 
 namespace LCP.Api.Controllers;
 
+/// <summary>
+/// CONTROLADOR: Chat Tripartito Operativo y Sistema de Alerta Temprana de Incidentes
+/// =================================================================================
+/// CONSIGNAS Y ARQUITECTURA TÉCNICA:
+/// - Comunicación tripartita contextual en tiempo real:
+///   Empresa Cliente <---> Operador Logístico LCP <---> Conductor Asignado al Viaje.
+/// - Canales SignalR dinámicos por grupo de operación (`GRP-SOL-{id}`) y chats directos (`DIRECT-{u1}-{u2}`).
+/// - Notificación instantánea de incidentes en ruta (demoras, averías, desvíos climáticos en rutas pampeanas).
+/// - Seguridad estricta y privacidad con el servicio `IChatAuthorizationService` para evitar que usuarios
+///   externos a una operación puedan escuchar o leer mensajes de otros clientes.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -32,6 +43,13 @@ public class ChatController : ControllerBase
         _chatAuth = chatAuth;
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Obtener el inbox o resumen de conversaciones activas del usuario actual.
+    /// IMPLEMENTACIÓN:
+    /// - Para Clientes: solo sus operaciones activas y operadores LCP.
+    /// - Para Choferes: únicamente las operaciones donde fue asignado como transportista.
+    /// - Para Operadores y Administradores: supervisión global de las salas operativas.
+    /// </summary>
     [HttpGet("conversaciones")]
     public async Task<ActionResult<List<ConversacionResumenDto>>> GetConversaciones()
     {
@@ -263,6 +281,16 @@ public class ChatController : ControllerBase
         return Ok(new { Exitoso = true, MensajesMarcados = count });
     }
 
+    /// <summary>
+    /// FUNCIONALIDAD: Envío y persistencia de mensajes de chat y reporte de incidentes en ruta.
+    /// IMPLEMENTACIÓN EN CÓDIGO & WEBSOCKETS:
+    /// 1. Valida membresía y autorización contextual del usuario en la conversación (`_chatAuth`).
+    /// 2. Si la conversación es un grupo de operación logística, comprueba que la operación no esté cerrada/completada.
+    /// 3. Persiste el mensaje relacionalmente en la tabla `MensajesChat` de la base de datos.
+    /// 4. Dispara en tiempo real el evento 'RecibirMensaje' a todos los sockets conectados al grupo SignalR.
+    /// 5. Si 'EsIncidenteRuta == true', emite adicionalmente el evento 'AlertaIncidente' para disparar avisos
+    ///    visuales sonoros o badges en el panel del Operador Logístico y la Empresa Cliente.
+    /// </summary>
     [HttpPost("enviar")]
     public async Task<ActionResult<MensajeChatDto>> EnviarMensaje([FromBody] EnviarMensajeDto dto)
     {

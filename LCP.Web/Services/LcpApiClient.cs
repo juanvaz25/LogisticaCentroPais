@@ -6,6 +6,15 @@ using LCP.Shared.Enums;
 
 namespace LCP.Web.Services;
 
+/// <summary>
+/// PATRÓN DE DISEÑO: Typed HttpClient (Cliente HTTP Tipado)
+/// ========================================================
+/// CONCEPTO Y JUSTIFICACIÓN ACADÉMICA:
+/// - La capa Web MVC (LCP.Web) NO accede directamente a la base de datos EF Core.
+/// - Consume exclusivamente los endpoints REST de la API (LCP.Api) a través de este cliente tipado.
+/// - Propaga automáticamente el token JWT del usuario autenticado en el encabezado 'Authorization: Bearer {token}'.
+/// - Comparte exactamente las mismas estructuras DTOs con la aplicación móvil (LCP.Mobile Blazor Hybrid).
+/// </summary>
 public class LcpApiClient : ILcpApiClient
 {
     private readonly HttpClient _http;
