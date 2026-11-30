@@ -27,3 +27,7 @@ Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
 
+# Documentacion privada del proyecto
+Documentacion/
+
+
