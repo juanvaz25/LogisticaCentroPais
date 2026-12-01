@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using LCP.Api.Data;
 using LCP.Api.Data.Entities;
+using LCP.Api.Services;
 using LCP.Shared.Constants;
 using LCP.Shared.DTOs;
 using LCP.Shared.Enums;
@@ -15,14 +16,16 @@ namespace LCP.Api.Controllers;
 public class UsuariosController : ControllerBase
 {
     private readonly LcpDbContext _db;
-    private readonly Services.IEmailService _emailService;
+    private readonly IEmailService _emailService;
     private readonly IConfiguration _config;
+    private readonly IHostEnvironment _env;
 
-    public UsuariosController(LcpDbContext db, Services.IEmailService emailService, IConfiguration config)
+    public UsuariosController(LcpDbContext db, IEmailService emailService, IConfiguration config, IHostEnvironment env)
     {
         _db = db;
         _emailService = emailService;
         _config = config;
+        _env = env;
     }
 
     [HttpGet]
@@ -147,8 +150,7 @@ public class UsuariosController : ControllerBase
         await _db.SaveChangesAsync();
 
         // Enviar email de confirmación y credenciales
-        var webUrl = _config["SmtpSettings:WebBaseUrl"] ?? "http://localhost:5147";
-        var confirmUrl = $"{webUrl.TrimEnd('/')}/Auth/ConfirmarEmail?token={tokenConfirmacion}";
+        var confirmUrl = WebUrlResolver.BuildConfirmEmailUrl(_config, _env, tokenConfirmacion);
 
         _ = _emailService.SendConfirmacionPersonalAsync(
             nuevo.Email,
@@ -184,8 +186,7 @@ public class UsuariosController : ControllerBase
         usuario.DebeCambiarPassword = true;
         await _db.SaveChangesAsync();
 
-        var webUrl = _config["SmtpSettings:WebBaseUrl"] ?? "http://localhost:5147";
-        var confirmUrl = $"{webUrl.TrimEnd('/')}/Auth/ConfirmarEmail?token={usuario.TokenConfirmacionEmail}";
+        var confirmUrl = WebUrlResolver.BuildConfirmEmailUrl(_config, _env, usuario.TokenConfirmacionEmail);
 
         _ = _emailService.SendConfirmacionPersonalAsync(
             usuario.Email,

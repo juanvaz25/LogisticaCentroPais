@@ -18,13 +18,15 @@ public class AuthController : ControllerBase
     private readonly ITokenService _tokenService;
     private readonly IEmailService _emailService;
     private readonly IConfiguration _config;
+    private readonly IHostEnvironment _env;
 
-    public AuthController(LcpDbContext db, ITokenService tokenService, IEmailService emailService, IConfiguration config)
+    public AuthController(LcpDbContext db, ITokenService tokenService, IEmailService emailService, IConfiguration config, IHostEnvironment env)
     {
         _db = db;
         _tokenService = tokenService;
         _emailService = emailService;
         _config = config;
+        _env = env;
     }
 
     [HttpPost("login")]
@@ -168,8 +170,7 @@ public class AuthController : ControllerBase
                 empresaExistente.EmailContacto.ToLower() == dto.EmailContacto.ToLower())
             {
                 // Reenviar correo de confirmación
-                var webBase = _config["SmtpSettings:WebBaseUrl"] ?? "http://localhost:5147";
-                var urlReenvio = $"{webBase.TrimEnd('/')}/Auth/ConfirmarEmail?token={empresaExistente.TokenConfirmacionEmail}";
+                var urlReenvio = WebUrlResolver.BuildConfirmEmailUrl(_config, _env, empresaExistente.TokenConfirmacionEmail ?? string.Empty);
                 _ = _emailService.SendConfirmacionEmailRegistroAsync(dto.EmailContacto, dto.RazonSocial, urlReenvio);
 
                 return Ok(new { Mensaje = "Ya existía una solicitud para este CUIT pendiente de confirmación de email. Hemos reenviado el correo de verificación a su casilla." });
@@ -221,8 +222,7 @@ public class AuthController : ControllerBase
         await _db.SaveChangesAsync();
 
         // Enviar correo electrónico de verificación de dirección con botón de confirmación
-        var webUrl = _config["SmtpSettings:WebBaseUrl"] ?? "http://localhost:5147";
-        var confirmUrl = $"{webUrl.TrimEnd('/')}/Auth/ConfirmarEmail?token={tokenConfirmacion}";
+        var confirmUrl = WebUrlResolver.BuildConfirmEmailUrl(_config, _env, tokenConfirmacion);
         _ = _emailService.SendConfirmacionEmailRegistroAsync(dto.EmailContacto, dto.RazonSocial, confirmUrl);
 
         return Ok(new { Mensaje = "Solicitud de alta recibida exitosamente. Hemos enviado un correo a su casilla para verificar su dirección antes de remitir los datos a la administración." });
@@ -348,8 +348,7 @@ public class AuthController : ControllerBase
             if (conductorExistente.EstadoPostulacion == EstadoPostulacionAlta.PendienteConfirmacionEmail &&
                 conductorExistente.Email.ToLower() == dto.Email.ToLower())
             {
-                var webBase = _config["SmtpSettings:WebBaseUrl"] ?? "http://localhost:5147";
-                var urlReenvio = $"{webBase.TrimEnd('/')}/Auth/ConfirmarEmail?token={conductorExistente.TokenConfirmacionEmail}";
+                var urlReenvio = WebUrlResolver.BuildConfirmEmailUrl(_config, _env, conductorExistente.TokenConfirmacionEmail ?? string.Empty);
                 _ = _emailService.SendConfirmacionEmailChoferAsync(dto.Email, conductorExistente.NombreCompleto, urlReenvio);
 
                 return Ok(new { Mensaje = "Ya existía una postulación pendiente de confirmación de email. Hemos reenviado el correo de verificación a tu casilla." });
@@ -439,8 +438,7 @@ public class AuthController : ControllerBase
         await _db.SaveChangesAsync();
 
         // Enviar correo de confirmación de email al chofer postulante
-        var webUrl = _config["SmtpSettings:WebBaseUrl"] ?? "http://localhost:5147";
-        var confirmUrl = $"{webUrl.TrimEnd('/')}/Auth/ConfirmarEmail?token={tokenConfirmacion}";
+        var confirmUrl = WebUrlResolver.BuildConfirmEmailUrl(_config, _env, tokenConfirmacion);
         _ = _emailService.SendConfirmacionEmailChoferAsync(dto.Email, conductor.NombreCompleto, confirmUrl);
 
         return Ok(new { Mensaje = "Postulación enviada exitosamente. Te enviamos un correo para verificar tu casilla antes de remitir los datos a revisión administrativa." });

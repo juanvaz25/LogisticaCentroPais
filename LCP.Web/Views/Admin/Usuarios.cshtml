@@ -34,16 +34,16 @@
         <span class="badge-estado badge-encurso">@Model.Count colaborador(es)</span>
     </div>
 
-    <div class="lcp-table-container">
-        <table class="lcp-table">
+    <div class="lcp-table-container" style="overflow-x: auto;">
+        <table class="lcp-table usuarios-table">
             <thead>
                 <tr>
-                    <th>Personal & DNI</th>
-                    <th>Rol & Cargo</th>
+                    <th>Personal &amp; DNI</th>
+                    <th>Rol &amp; Cargo</th>
                     <th>Email Corporativo</th>
-                    <th>Verificación Email</th>
-                    <th>Estado Acceso</th>
-                    <th style="text-align: right; width: 240px;">Acciones</th>
+                    <th style="white-space: nowrap;">Verificación Email</th>
+                    <th style="white-space: nowrap;">Estado Acceso</th>
+                    <th class="usuarios-acciones-cell">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -71,7 +71,7 @@
                         </td>
                         <td>
                             <div>
-                                <span class="user-role-chip" style="background-color: #244B60; color: #FFF; font-size: 11px; padding: 3px 8px; border-radius: 4px;">
+                                <span class="user-role-chip" style="background-color: #244B60; color: #FFF; font-size: 11px; padding: 3px 8px; border-radius: 4px; white-space: nowrap;">
                                     @u.RolNombre
                                 </span>
                             </div>
@@ -83,49 +83,51 @@
                             }
                         </td>
                         <td>
-                            <a href="mailto:@u.Email" style="color: #28536B; font-weight: 600; text-decoration: none; font-size: 13px;">@u.Email</a>
+                            <a href="mailto:@u.Email" style="color: #28536B; font-weight: 600; text-decoration: none; font-size: 13px; white-space: nowrap;">@u.Email</a>
                         </td>
-                        <td>
+                        <td style="white-space: nowrap;">
                             @if (u.EmailConfirmado)
                             {
-                                <span class="badge-estado badge-validada" style="font-size: 11px;" title="Casilla validada por el colaborador">
+                                <span class="badge-estado badge-validada" style="font-size: 11px; white-space: nowrap;" title="Casilla validada por el colaborador">
                                     ✓ Verificado
                                 </span>
                             }
                             else
                             {
-                                <span class="badge-estado" style="background: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; font-size: 11px;" title="Pendiente de confirmación telemática">
+                                <span class="badge-estado" style="background: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; font-size: 11px; white-space: nowrap;" title="Pendiente de confirmación telemática">
                                     ⏳ Pendiente
                                 </span>
                             }
                         </td>
-                        <td>
-                            <span class="badge-estado @(u.Activo ? "badge-validada" : "badge-rechazada")" style="font-size: 11px;">
+                        <td style="white-space: nowrap;">
+                            <span class="badge-estado @(u.Activo ? "badge-validada" : "badge-rechazada")" style="font-size: 11px; white-space: nowrap;">
                                 @(u.Activo ? "✓ Habilitado" : "✕ Inactivo")
                             </span>
                         </td>
-                        <td style="text-align: right;">
-                            <div style="display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end;">
-                                <button type="button" class="btn-lcp-primary btn-lcp-sm" style="display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 11px; padding: 4px 8px;"
+                        <td class="usuarios-acciones-cell">
+                            <div class="usuarios-acciones-group">
+                                <button type="button" class="btn-lcp-primary btn-lcp-sm usuarios-btn"
                                         data-usuario='@Html.Raw(jsonDto)' onclick="abrirFichaDesdeData(this)">
-                                    <span>📋</span> Legajo
+                                    <span>📋</span>
+                                    <span>Legajo</span>
                                 </button>
 
                                 @if (!u.EmailConfirmado)
                                 {
-                                    <form asp-action="ReenviarConfirmacion" method="post" style="display: inline-block; margin: 0;">
+                                    <form asp-action="ReenviarConfirmacion" method="post">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@u.Id" />
-                                        <button type="submit" class="btn-lcp-outline btn-lcp-sm" title="Reenviar correo de confirmación con credenciales" style="font-size: 11px; padding: 4px 8px; font-weight: 700; color: #B45309; border-color: #FCD34D;">
-                                            ✉️ Reenviar
+                                        <button type="submit" class="btn-lcp-outline btn-lcp-sm usuarios-btn" title="Reenviar correo de confirmación con credenciales" style="color: #B45309; border-color: #F59E0B; background-color: #FFFBEB;">
+                                            <span>✉️</span>
+                                            <span>Reenviar</span>
                                         </button>
                                     </form>
                                 }
 
-                                <form asp-action="ToggleActivo" method="post" style="display: inline-block; margin: 0;">
+                                <form asp-action="ToggleActivo" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@u.Id" />
-                                    <button type="submit" class="btn-lcp-outline btn-lcp-sm" style="font-size: 11px; padding: 4px 8px; font-weight: 600; color: @(u.Activo ? "#C0392B" : "#1E663B"); border-color: @(u.Activo ? "#F3C7C7" : "#A5D6A7");">
+                                    <button type="submit" class="btn-lcp-outline btn-lcp-sm usuarios-btn" style="min-width: 90px; color: @(u.Activo ? "#C0392B" : "#1E663B"); border-color: @(u.Activo ? "#F3C7C7" : "#A5D6A7"); background-color: @(u.Activo ? "#FEF2F2" : "#ECFDF5");">
                                         @(u.Activo ? "Desactivar" : "Activar")
                                     </button>
                                 </form>
@@ -137,6 +139,43 @@
         </table>
     </div>
 </div>
+
+<style>
+    .usuarios-table th,
+    .usuarios-table td {
+        vertical-align: middle;
+    }
+    .usuarios-acciones-cell {
+        text-align: right !important;
+        white-space: nowrap;
+        width: 1%;
+    }
+    .usuarios-acciones-group {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+    .usuarios-acciones-group form {
+        display: inline-flex;
+        margin: 0;
+        padding: 0;
+    }
+    .usuarios-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 30px;
+        padding: 0 11px !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        white-space: nowrap;
+        box-sizing: border-box;
+    }
+</style>
 
 <!-- MODAL: FICHA DE LEGAJO DE PERSONAL -->
 <div id="modalFichaUsuario" class="lcp-modal-backdrop" style="display: none;">
