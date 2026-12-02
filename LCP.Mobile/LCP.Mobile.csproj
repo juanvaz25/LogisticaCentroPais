@@ -33,11 +33,12 @@
 		<!-- App Icon -->
 		<MauiIcon
 			Include="Resources\appicon.svg"
-			ForegroundFile="Resources\appiconfg.svg"
-			Color="#512BD4" />
+			ForegroundFile="Resources\appiconfg_lcp.png"
+			ForegroundScale="0.62"
+			Color="#FFFFFF" />
 
 		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\appiconfg.svg" Color="#512BD4" BaseSize="128,128" />
+		<MauiSplashScreen Include="Resources\appiconfg_lcp.png" Color="#FFFFFF" BaseSize="220,120" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
