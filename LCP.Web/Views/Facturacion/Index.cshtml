@@ -1,6 +1,8 @@
 @model List<LiquidacionDto>
 @using LCP.Shared.Constants
 @using System.Text.Json
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Facturación - Liquidaciones y comprobantes";
@@ -99,7 +101,7 @@
                                 <td>
                                     @if (!string.IsNullOrWhiteSpace(d.ComprobantePagoUrl))
                                     {
-                                        <a href="http://localhost:5152@d.ComprobantePagoUrl" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="font-size: 11px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px;">
+                                        <a href="@ApiUrlHelper.ResolveUploadUrl(Configuration, Env, d.ComprobantePagoUrl)" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="font-size: 11px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px;">
                                             📄 Ver
                                         </a>
                                     }
@@ -829,7 +831,7 @@
 
             const linkComp = document.getElementById("mfhLinkComprobante");
             if (urlComprobante) {
-                linkComp.href = `http://localhost:5152${urlComprobante}`;
+                linkComp.href = window.resolverUrlArchivoLcp(urlComprobante);
                 document.getElementById("mfhContenedorComprobante").style.display = "block";
             } else {
                 document.getElementById("mfhContenedorComprobante").style.display = "none";
@@ -1115,16 +1117,7 @@
                     const rutaLower = ruta.toLowerCase();
                     const esImg = rutaLower.endsWith('.jpg') || rutaLower.endsWith('.jpeg') || rutaLower.endsWith('.png') || rutaLower.endsWith('.webp');
 
-                    let urlCompleta = '#';
-                    if (ruta) {
-                        if (ruta.startsWith('http://') || ruta.startsWith('https://')) {
-                            urlCompleta = ruta;
-                        } else if (ruta.startsWith('/uploads')) {
-                            urlCompleta = ruta;
-                        } else {
-                            urlCompleta = `http://localhost:5152${ruta.startsWith('/') ? '' : '/'}${ruta}`;
-                        }
-                    }
+                    let urlCompleta = window.resolverUrlArchivoLcp(ruta);
 
                     const tipoTitulo = tipoDoc === 'Factura' ? '🧾 Factura Comercial' : 
                                        (tipoDoc === 'Remito' || tipoDoc === 'RemitoConformado' ? '📄 Remito Firmado' : 

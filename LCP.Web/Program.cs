@@ -8,11 +8,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 
 // 2. Configure Typed HttpClient for Web API
-var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"];
-if (string.IsNullOrEmpty(apiBaseUrl) || apiBaseUrl.Contains("tu-api") || (!builder.Environment.IsDevelopment() && apiBaseUrl.Contains("localhost")))
-{
-    apiBaseUrl = "https://logisticacentropais.runasp.net";
-}
+var apiBaseUrl = ApiUrlHelper.GetApiBaseUrl(builder.Configuration, builder.Environment);
 
 builder.Services.AddHttpClient<ILcpApiClient, LcpApiClient>(client =>
 {
@@ -65,17 +61,16 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 
-// Compartir la carpeta física de uploads guardada por LCP.Api para servir comprobantes, licencias y fotos directamente
+// En desarrollo local, compartir la carpeta física de uploads guardada por LCP.Api si existe en disco
 var apiUploadsFolder = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "LCP.Api", "wwwroot", "uploads"));
-if (!Directory.Exists(apiUploadsFolder))
+if (app.Environment.IsDevelopment() && Directory.Exists(apiUploadsFolder))
 {
-    Directory.CreateDirectory(apiUploadsFolder);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(apiUploadsFolder),
+        RequestPath = "/uploads"
+    });
 }
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(apiUploadsFolder),
-    RequestPath = "/uploads"
-});
 
 app.UseRouting();
 
@@ -100,6 +95,13 @@ app.Use(async (context, next) =>
         }
     }
     await next();
+});
+
+// Redirección de respaldo para cualquier enlace relativo /uploads/... hacia el servidor de API remoto
+app.MapGet("/uploads/{**subpath}", (string subpath) =>
+{
+    var cleanSubpath = (subpath ?? string.Empty).TrimStart('/');
+    return Results.Redirect($"{apiBaseUrl}/uploads/{cleanSubpath}");
 });
 
 app.MapControllerRoute(

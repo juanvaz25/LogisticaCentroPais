@@ -28,7 +28,7 @@ public class MobileApiClient : IMobileApiClient
         var baseUrl = await _tokenStorage.GetApiBaseUrlAsync();
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            baseUrl = "http://localhost:5152";
+            baseUrl = "https://logisticacentropais.runasp.net";
         }
         if (!baseUrl.EndsWith("/"))
         {

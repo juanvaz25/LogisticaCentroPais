@@ -178,7 +178,20 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Garantizar existencia de wwwroot/uploads al iniciar para servir comprobantes, facturas e imágenes adjuntas
+var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var uploadsRoot = Path.Combine(webRoot, "uploads");
+if (!Directory.Exists(uploadsRoot))
+{
+    Directory.CreateDirectory(uploadsRoot);
+}
+
 app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsRoot),
+    RequestPath = "/uploads"
+});
 app.UseRouting();
 
 app.UseCors("LcpCorsPolicy");

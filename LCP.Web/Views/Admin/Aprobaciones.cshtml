@@ -483,9 +483,10 @@
 
             let html = '';
             docs.forEach(doc => {
-                const url = doc.rutaUrl;
-                const isImg = /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(url);
-                const isPdf = /\.pdf$/i.test(url);
+                const rawUrl = doc.rutaUrl;
+                const url = window.resolverUrlArchivoLcp(rawUrl);
+                const isImg = /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(rawUrl || '');
+                const isPdf = /\.pdf$/i.test(rawUrl || '');
                 const titulo = doc.tipoDocumento || 'Documento Respaldatorio';
 
                 html += `

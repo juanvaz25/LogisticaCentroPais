@@ -1,5 +1,7 @@
 @model SolicitudOperacionDto
 @using LCP.Shared.Constants
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     Layout = "_Layout";
     ViewData["Title"] = $"Solicitud {Model.CodigoSolicitud}";
@@ -481,9 +483,7 @@
                         var ruta = (d.RutaUrl ?? "").Trim();
                         var rutaLower = ruta.ToLower();
                         var esImg = rutaLower.EndsWith(".jpg") || rutaLower.EndsWith(".jpeg") || rutaLower.EndsWith(".png") || rutaLower.EndsWith(".webp");
-                        var urlCompleta = ruta.StartsWith("http://") || ruta.StartsWith("https://") 
-                                          ? ruta 
-                                          : (ruta.StartsWith("/") ? ruta : "/" + ruta);
+                        var urlCompleta = ApiUrlHelper.ResolveUploadUrl(Configuration, Env, ruta);
 
                         var tipoTitulo = d.TipoDocumento == "Factura" ? "🧾 Factura Comercial" :
                                          (d.TipoDocumento == "Remito" || d.TipoDocumento == "RemitoConformado" ? "📄 Remito Firmado" :

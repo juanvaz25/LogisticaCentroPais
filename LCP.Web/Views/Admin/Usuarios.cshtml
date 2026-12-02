@@ -427,7 +427,7 @@
             const dniLink = document.getElementById("mfuDniLink");
             const dniDesc = document.getElementById("mfuDniDesc");
             if (u.DocumentoIdentidadUrl) {
-                dniLink.href = u.DocumentoIdentidadUrl;
+                dniLink.href = window.resolverUrlArchivoLcp(u.DocumentoIdentidadUrl);
                 dniLink.style.display = "inline-flex";
                 dniDesc.textContent = "Archivo disponible";
                 dniDesc.style.color = "#2ECC71";
@@ -440,7 +440,7 @@
             const cvLink = document.getElementById("mfuCvLink");
             const cvDesc = document.getElementById("mfuCvDesc");
             if (u.CvArchivoUrl) {
-                cvLink.href = u.CvArchivoUrl;
+                cvLink.href = window.resolverUrlArchivoLcp(u.CvArchivoUrl);
                 cvLink.style.display = "inline-flex";
                 cvDesc.textContent = "Archivo disponible";
                 cvDesc.style.color = "#2ECC71";

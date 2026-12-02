@@ -18,7 +18,7 @@
     <!-- Center Stage: Mobile Portrait Optimized SVG (ViewBox 0 0 540 680) -->
     <div class="intro-mob-center">
         <div class="intro-svg-box">
-            <svg class="intro-animating" viewBox="0 0 540 680" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: auto; max-height: 70vh;">
+            <svg class="intro-animating" viewBox="0 0 540 680" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;">
                 <defs>
                     <pattern id="grid-intro-mob" width="40" height="40" patternUnits="userSpaceOnUse">
                         <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#141E28" stroke-width="0.8" />
@@ -88,27 +88,19 @@
                     <circle class="map-node-element" cx="460" cy="240" r="7" fill="#F59E0B" />
                 </g>
 
-                <!-- LCP Logo In The Center of the Map (Always Visible, Shines & Pulses at Center) -->
-                <g id="lcp-center-logo" transform="translate(270, 340)">
-                    <!-- Outer pulsating radar rings -->
-                    <circle cx="0" cy="0" r="85" fill="none" stroke="#C2821E" stroke-width="1.5" opacity="0.4" class="radar-ping-ring" />
-                    <circle cx="0" cy="0" r="64" fill="none" stroke="#28536B" stroke-width="1.8" opacity="0.6" />
-                    
-                    <!-- Center Badge Background -->
-                    <circle cx="0" cy="0" r="50" fill="#0B1015" stroke="url(#lcpBadgeGrad)" stroke-width="3.5" filter="url(#glow)" />
-                    
-                    <!-- Inner Tech Circle -->
-                    <circle cx="0" cy="0" r="43" fill="#141E28" stroke="#334155" stroke-width="1.2" />
-                    
-                    <!-- LCP Brand Text in Center -->
-                    <text x="0" y="11" fill="#FFFFFF" font-size="32" font-weight="900" text-anchor="middle" letter-spacing="3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">LCP</text>
-                    
-                    <!-- Mini accent dots -->
-                    <circle cx="-25" cy="-25" r="2.5" fill="#C2821E" />
-                    <circle cx="25" cy="-25" r="2.5" fill="#28536B" />
-                    <circle cx="0" cy="29" r="2.5" fill="#F59E0B" />
+                <!-- Pulsating Radar Rings In The Center of the Map -->
+                <g transform="translate(270, 340)">
+                    <circle cx="0" cy="0" r="92" fill="none" stroke="#C2821E" stroke-width="1.6" opacity="0.45" class="radar-ping-ring" />
+                    <circle cx="0" cy="0" r="72" fill="none" stroke="#28536B" stroke-width="1.8" opacity="0.65" />
                 </g>
             </svg>
+
+            <!-- Official LCP Logo Centered Directly Over the Map -->
+            <div class="intro-center-logo-wrapper">
+                <div class="intro-center-logo-card">
+                    <img src="_content/LCP.Mobile.Components/images/logo-lcp.png" alt="Logo LCP" class="intro-center-logo-img" />
+                </div>
+            </div>
         </div>
     </div>
 
@@ -123,13 +115,13 @@
     position: relative;
     width: 100%;
     height: 100%;
-    min-height: 88vh;
+    flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     background-color: #07090C;
     color: #FFFFFF;
-    padding: 18px 16px 20px;
+    padding: calc(env(safe-area-inset-top, 8px) + 14px) 16px 20px;
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -168,10 +160,40 @@
 }
 
 .intro-svg-box {
-    width: 100%;
+    position: relative;
+    width: min(100%, 400px, calc(72vh * 540 / 680));
+    aspect-ratio: 540 / 680;
     display: flex;
     justify-content: center;
     align-items: center;
+}
+
+.intro-center-logo-wrapper {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.intro-center-logo-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 2.5px solid #C2821E;
+    border-radius: 18px;
+    padding: 12px 18px;
+    box-shadow: 0 0 28px rgba(194, 130, 30, 0.45), 0 10px 28px rgba(0, 0, 0, 0.65);
+    animation: scaleCenterLogo 0.8s 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+.intro-center-logo-img {
+    display: block;
+    width: 112px;
+    max-width: 32vw;
+    height: auto;
 }
 
 .intro-mob-progress {
@@ -206,11 +228,6 @@
 .intro-animating .map-node-element {
     opacity: 0;
     animation: fadeInElements 0.8s 1.4s forwards ease-out;
-}
-
-.intro-animating #lcp-center-logo {
-    animation: scaleCenterLogo 0.8s 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
-    transform-origin: 270px 340px;
 }
 
 @@keyframes drawPampaOutline {
