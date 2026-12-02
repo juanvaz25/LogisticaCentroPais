@@ -1,7 +1,10 @@
 @using System.Security.Claims
 @using LCP.Shared.Constants
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     var layoutUserName = User.Identity?.Name ?? "Usuario";
+    var layoutApiBaseUrl = ApiUrlHelper.GetApiBaseUrl(Configuration, Env);
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -961,6 +964,20 @@ else
     }
 </style>
 
+<script>
+    window.LCP_API_URL = '@layoutApiBaseUrl';
+    window.resolverUrlArchivoLcp = function (ruta) {
+        if (!ruta) return '#';
+        var clean = String(ruta).trim();
+        if (!clean) return '#';
+        var base = (window.LCP_API_URL || '').replace(/\/+$/, '');
+        if (/^https?:\/\/localhost:5152/i.test(clean)) {
+            return clean.replace(/^https?:\/\/localhost:5152/i, base);
+        }
+        if (/^https?:\/\//i.test(clean)) return clean;
+        return base + (clean.startsWith('/') ? clean : '/' + clean);
+    };
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 <script src="~/js/lcp-signalr.js" asp-append-version="true"></script>
 

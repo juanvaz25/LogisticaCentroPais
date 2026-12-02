@@ -9,7 +9,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddHttpClient();
-var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"] ?? "http://localhost:5152";
+var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"] ?? "https://logisticacentropais.runasp.net";
 builder.Services.AddLcpMobileComponents(apiBaseUrl);
 
 var app = builder.Build();

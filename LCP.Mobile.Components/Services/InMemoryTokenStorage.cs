@@ -12,7 +12,7 @@ public class InMemoryTokenStorage : ITokenStorage
     private bool _introShown = false;
     private string _apiBaseUrl;
 
-    public InMemoryTokenStorage(string defaultBaseUrl = "http://localhost:5152")
+    public InMemoryTokenStorage(string defaultBaseUrl = "https://logisticacentropais.runasp.net")
     {
         _apiBaseUrl = defaultBaseUrl;
     }

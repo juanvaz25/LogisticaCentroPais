@@ -70,11 +70,11 @@
         </div>
 
         <p style="font-size: 0.75rem; color: var(--lcp-text-muted); margin-bottom: 10px;">
-            Dirección del backend API (.NET Web API). Puede usar localhost o el hosting remoto en Somee.
+            Dirección del backend API (.NET Web API). Por defecto apunta al servidor productivo en MonsterASP.
         </p>
 
         <div class="form-group-lcp">
-            <input type="text" class="form-input-lcp" @bind="ApiUrlInput" placeholder="http://localhost:5152 o https://...somee.com" />
+            <input type="text" class="form-input-lcp" @bind="ApiUrlInput" placeholder="https://logisticacentropais.runasp.net" />
         </div>
 
         <button class="btn-lcp-outline btn-lcp-sm" style="width: 100%; font-size: 0.78rem;" @onclick="GuardarApiUrl">
@@ -153,7 +153,7 @@
 
 @code {
     private UsuarioDto? CurrentUser;
-    private string ApiUrlInput = "http://localhost:5152";
+    private string ApiUrlInput = "https://logisticacentropais.runasp.net";
 
     protected override async Task OnInitializedAsync()
     {
