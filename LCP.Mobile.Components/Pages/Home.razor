@@ -4,285 +4,311 @@
 @inject ITokenStorage TokenStorage
 @inject NavigationManager Nav
 
-<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px;">
-    <!-- Welcome Greeting Card -->
-    <div style="background: linear-gradient(135deg, #0E1620 0%, #1A3647 100%); border: 1px solid #243B4E; border-radius: var(--radius-lg); padding: 18px; color: white; box-shadow: var(--shadow-md); position: relative; overflow: hidden;">
-        <div style="position: absolute; right: -15px; bottom: -20px; font-size: 110px; color: rgba(255,255,255,0.05); pointer-events: none;">
+@* PANEL PRINCIPAL DINÁMICO POR ROL:
+   Replica la estructura y control de acceso de Dashboard/Index.cshtml y _Layout.cshtml (LCP.Web).
+   Solo renderiza las tarjetas de módulos autorizados para el rol del usuario autenticado. *@
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px;">
+    <!-- Tarjeta de Bienvenida Corporativa -->
+    <div class="lcp-hero-card">
+        <div style="position: absolute; right: -12px; bottom: -18px; font-size: 96px; color: rgba(255,255,255,0.06); pointer-events: none;">
             <i class="fa-solid fa-truck-fast"></i>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px;">
             <div>
-                <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; color: #F59E0B; font-weight: 700;">
-                    @(CurrentUser?.Rol.ToString() ?? "Invitado")
+                <span style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: #FBBF24; font-weight: 800;">
+                    @(CurrentUser?.Rol.ToString() ?? "Usuario")
                 </span>
-                <h2 style="font-size: 1.3rem; font-weight: 800; margin-top: 2px;">
+                <h2 style="font-size: 1.28rem; font-weight: 800; margin: 2px 0 0; color: #FFFFFF;">
                     ¡Hola, @(CurrentUser?.Nombre ?? "Usuario")!
                 </h2>
             </div>
-            <div style="background: rgba(255,255,255,0.15); border-radius: 12px; padding: 6px 10px; font-size: 0.72rem; text-align: right;">
+            <div style="background: rgba(255,255,255,0.14); border-radius: 10px; padding: 5px 9px; font-size: 0.7rem; color: #E2E8F0; white-space: nowrap;">
                 <i class="fa-regular fa-clock"></i> @DateTime.Now.ToString("dd MMM, HH:mm")
             </div>
         </div>
 
-        <p style="font-size: 0.82rem; color: #CBD5E1; margin-bottom: 14px; max-width: 85%;">
-            @(CurrentUser?.EmpresaRazonSocial ?? "Logística Centro País - Predio Industrial Santa Rosa")
+        <p style="font-size: 0.8rem; color: #CBDCE6; margin: 0 0 14px;">
+            @(CurrentUser?.EmpresaRazonSocial ?? "Logística Centro País · Nodo Santa Rosa, La Pampa")
         </p>
 
-        <!-- Quick Mini Stats -->
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: rgba(0, 0, 0, 0.2); padding: 10px; border-radius: 12px;">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: rgba(0, 0, 0, 0.22); padding: 10px; border-radius: 12px;">
             <div style="text-align: center;">
                 <div style="font-size: 1.15rem; font-weight: 800; color: #FAF8F5;">@ActiveOperationsCount</div>
-                <div style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">Operaciones</div>
+                <div style="font-size: 0.64rem; color: #CBDCE6; text-transform: uppercase;">Operaciones</div>
             </div>
-            <div style="text-align: center; border-left: 1px solid rgba(255,255,255,0.1); border-right: 1px solid rgba(255,255,255,0.1);">
-                <div style="font-size: 1.15rem; font-weight: 800; color: #F59E0B;">@BusyDocksCount / 6</div>
-                <div style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">Dársenas</div>
+            <div style="text-align: center; border-left: 1px solid rgba(255,255,255,0.14); border-right: 1px solid rgba(255,255,255,0.14);">
+                <div style="font-size: 1.15rem; font-weight: 800; color: #FBBF24;">
+                    @(LcpDomainHelpers.EsCliente(RolActual) ? $"{MisContratosActivosCount}" : $"{BusyDocksCount}/{TotalDocksCount}")
+                </div>
+                <div style="font-size: 0.64rem; color: #CBDCE6; text-transform: uppercase;">
+                    @(LcpDomainHelpers.EsCliente(RolActual) ? "Mis Dársenas" : "Dársenas")
+                </div>
             </div>
             <div style="text-align: center;">
-                <div style="font-size: 1.15rem; font-weight: 800; color: #10B981;">@PendingTasksCount</div>
-                <div style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">Tareas Hoy</div>
+                <div style="font-size: 1.15rem; font-weight: 800; color: #6EE7B7;">@PendingTasksCount</div>
+                <div style="font-size: 0.64rem; color: #CBDCE6; text-transform: uppercase;">Tareas Hoy</div>
             </div>
         </div>
     </div>
 
-    <!-- Active In-Progress Operation Highlight -->
+    <!-- Operación en curso destacada -->
     @if (OngoingOperation != null)
     {
-        <div class="card-lcp" style="border-left: 4px solid var(--lcp-gold); padding: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <div class="card-lcp" style="border-left: 4px solid var(--lcp-gold); margin-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #3B82F6; animation: pulse 1.5s infinite;"></span>
-                    <span style="font-size: 0.72rem; font-weight: 700; color: var(--lcp-teal); text-transform: uppercase;">Operación En Curso</span>
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--lcp-teal); animation: pulse 1.5s infinite;"></span>
+                    <span style="font-size: 0.72rem; font-weight: 800; color: var(--lcp-teal); text-transform: uppercase;">Operación En Curso</span>
                 </div>
                 <span class="badge-pill bg-encurso">@OngoingOperation.CodigoSolicitud</span>
             </div>
 
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--lcp-navy); margin-bottom: 2px;">
+            <div style="font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy); margin-bottom: 3px;">
                 @OngoingOperation.DescripcionMercaderia
             </div>
             <div style="font-size: 0.76rem; color: var(--lcp-text-muted); margin-bottom: 10px;">
-                <i class="fa-solid fa-route"></i> @OngoingOperation.CiudadOrigen <i class="fa-solid fa-arrow-right" style="font-size: 9px; margin: 0 4px;"></i> @OngoingOperation.CiudadDestino
+                <i class="fa-solid fa-route" style="color: var(--lcp-gold); margin-right: 4px;"></i>
+                @OngoingOperation.CiudadOrigen <i class="fa-solid fa-arrow-right" style="font-size: 9px; margin: 0 4px;"></i> @OngoingOperation.CiudadDestino
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div style="font-size: 0.72rem; color: #64748B;">
-                    <i class="fa-solid fa-truck"></i> @(OngoingOperation.ConductorNombreCompleto?.Split('(')[0] ?? "Flota LCP")
-                </div>
-                <a href="/solicitudes/@OngoingOperation.Id" class="btn-lcp-outline btn-lcp-sm" style="padding: 4px 10px; font-size: 0.75rem;">
+                <span style="font-size: 0.74rem; color: var(--lcp-text-muted);">
+                    <i class="fa-solid fa-truck"></i> @(OngoingOperation.ConductorNombreCompleto ?? "Flota LCP")
+                </span>
+                <a href="/solicitudes/@OngoingOperation.Id" class="btn-lcp-outline btn-lcp-sm">
                     <span>Ver Detalle</span>
-                    <i class="fa-solid fa-chevron-right" style="font-size: 9px;"></i>
+                    <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i>
                 </a>
             </div>
         </div>
     }
 
-    <!-- Central Functions Hub -->
+    <!-- Módulos habilitados según el Rol del usuario (Paridad _Layout.cshtml MVC) -->
     <div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <h3 style="font-size: 0.95rem; font-weight: 800; color: var(--lcp-navy);">Módulos del Sistema</h3>
-            <span style="font-size: 0.72rem; color: var(--lcp-text-muted);">Acceso Centralizado</span>
+            <h3 style="font-size: 0.96rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Módulos Autorizados</h3>
+            <span style="font-size: 0.72rem; color: var(--lcp-text-muted);">Vista @RolActual?.ToString()</span>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
-            <!-- Nueva Solicitud -->
-            <a href="/solicitudes/nueva" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid var(--lcp-gold);">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background-color: var(--lcp-gold-light); display: flex; align-items: center; justify-content: center; color: var(--lcp-gold);">
-                        <i class="fa-solid fa-plus-circle" style="font-size: 1.2rem;"></i>
+            @if (LcpDomainHelpers.PuedeVerDarsenasPatio(RolActual))
+            {
+                <a href="/darsenas" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-success);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #E8F5E9; color: #1B5E20; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-warehouse"></i>
+                        </div>
+                        <span class="badge-pill bg-completada" style="font-size: 0.64rem;">PATIO</span>
                     </div>
-                    <span style="font-size: 0.65rem; font-weight: 700; color: #FBBF24; background: #382405; padding: 2px 6px; border-radius: 6px; border: 1px solid #573C10;">NUEVA</span>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Dársenas</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Muelles y Capacidad</div>
+                </a>
+            }
+
+            @if (LcpDomainHelpers.EsCliente(RolActual))
+            {
+                <a href="/mis-darsenas" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-success);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #E8F5E9; color: #1B5E20; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-warehouse"></i>
+                        </div>
+                        <span class="badge-pill bg-completada" style="font-size: 0.64rem;">@MisContratosActivosCount ACT.</span>
+                    </div>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Mis Dársenas</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Alquiler y Facturas</div>
+                </a>
+
+                <a href="/inventario" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-teal);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #E8EFF4; color: #28536B; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                        <span class="badge-pill bg-programada" style="font-size: 0.64rem;">STOCK</span>
+                    </div>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Mi Stock</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Lotes Almacenados</div>
+                </a>
+
+                <a href="/mis-choferes" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-gold);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #FEF5E7; color: #C2821E; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-id-card"></i>
+                        </div>
+                        <span class="badge-pill bg-pendiente" style="font-size: 0.64rem;">PROPIOS</span>
+                    </div>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Mis Choferes</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Camiones y Padrón</div>
+                </a>
+
+                <a href="/solicitudes/nueva" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-gold);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #FEF5E7; color: #C2821E; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-circle-plus"></i>
+                        </div>
+                        <span class="badge-pill bg-pendiente" style="font-size: 0.64rem;">NUEVA</span>
+                    </div>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Nueva Solicitud</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Arribo o Retiro</div>
+                </a>
+            }
+
+            @if (LcpDomainHelpers.EsConductor(RolActual))
+            {
+                <a href="/hoja-de-ruta" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-gold);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #FEF5E7; color: #C2821E; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-route"></i>
+                        </div>
+                        <span class="badge-pill bg-pendiente" style="font-size: 0.64rem;">CHOFER</span>
+                    </div>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Mis Viajes</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Hoja de Ruta e Hitos</div>
+                </a>
+            }
+
+            @if (LcpDomainHelpers.PuedeVerSolicitudes(RolActual))
+            {
+                <a href="/solicitudes" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-teal);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #E8EFF4; color: #28536B; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-truck-ramp-box"></i>
+                        </div>
+                        <span class="badge-pill bg-encurso" style="font-size: 0.64rem;">@ActiveOperationsCount ACT.</span>
+                    </div>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Solicitudes</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Órdenes y Turnos</div>
+                </a>
+            }
+
+            @if (LcpDomainHelpers.PuedeVerFacturacion(RolActual))
+            {
+                <a href="/facturacion" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid #6D28D9;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #EDE9FE; color: #5B21B6; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                        </div>
+                        <span class="badge-pill badge-auditor" style="font-size: 0.64rem;">FINANZAS</span>
+                    </div>
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Facturación</div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Comprobantes y Pagos</div>
+                </a>
+            }
+
+            <a href="/calendario" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-teal);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                    <div style="width: 36px; height: 36px; border-radius: 10px; background: #E8EFF4; color: #28536B; display: flex; align-items: center; justify-content: center;">
+                        <i class="fa-regular fa-calendar-days"></i>
+                    </div>
+                    <span class="badge-pill bg-programada" style="font-size: 0.64rem;">@PendingTasksCount HOY</span>
                 </div>
-                <div>
-                    <div style="font-weight: 700; font-size: 0.88rem; color: var(--lcp-navy);">Nueva Solicitud</div>
-                    <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Arribo o Despacho</div>
-                </div>
+                <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Calendario</div>
+                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Agenda y Tareas</div>
             </a>
 
-            <!-- Operaciones -->
-            <a href="/solicitudes" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid var(--lcp-teal);">
+            <a href="/chat" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-success);">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background-color: var(--lcp-teal-light); display: flex; align-items: center; justify-content: center; color: var(--lcp-teal);">
-                        <i class="fa-solid fa-truck-ramp-box" style="font-size: 1.2rem;"></i>
+                    <div style="width: 36px; height: 36px; border-radius: 10px; background: #E8F5E9; color: #1B5E20; display: flex; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-comments"></i>
                     </div>
-                    <span style="font-size: 0.65rem; font-weight: 700; color: #60A5FA; background: #11283B; padding: 2px 6px; border-radius: 6px; border: 1px solid #1E4666;">@ActiveOperationsCount ACTIVAS</span>
+                    <span class="badge-pill bg-completada" style="font-size: 0.64rem;">EN VIVO</span>
                 </div>
-                <div>
-                    <div style="font-weight: 700; font-size: 0.88rem; color: var(--lcp-navy);">Operaciones</div>
-                    <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Control de Cargas</div>
-                </div>
-            </a>
-
-            <!-- Dársenas -->
-            <a href="/darsenas" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #10B981;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #0D2E1F; display: flex; align-items: center; justify-content: center; color: #10B981;">
-                        <i class="fa-solid fa-warehouse" style="font-size: 1.2rem;"></i>
-                    </div>
-                    <span style="font-size: 0.65rem; font-weight: 700; color: #34D399; background: #064E3B; padding: 2px 6px; border-radius: 6px; border: 1px solid #15573B;">D1 - D6</span>
-                </div>
-                <div>
-                    <div style="font-weight: 700; font-size: 0.88rem; color: var(--lcp-navy);">Dársenas</div>
-                    <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Capacidad y Muelles</div>
-                </div>
-            </a>
-
-            <!-- Inventario -->
-            <a href="/inventario" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #6366F1;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #1E1B4B; display: flex; align-items: center; justify-content: center; color: #818CF8;">
-                        <i class="fa-solid fa-boxes-stacked" style="font-size: 1.2rem;"></i>
-                    </div>
-                    <span style="font-size: 0.65rem; font-weight: 700; color: #A5B4FC; background: #1E1B4B; padding: 2px 6px; border-radius: 6px; border: 1px solid #3730A3;">STOCK</span>
-                </div>
-                <div>
-                    <div style="font-weight: 700; font-size: 0.88rem; color: var(--lcp-navy);">Inventario</div>
-                    <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Lotes y Almacenaje</div>
-                </div>
-            </a>
-
-            <!-- Hoja de Ruta Conductor -->
-            <a href="/hoja-de-ruta" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #F59E0B;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #2E2210; display: flex; align-items: center; justify-content: center; color: #F59E0B;">
-                        <i class="fa-solid fa-route" style="font-size: 1.2rem;"></i>
-                    </div>
-                    <span style="font-size: 0.65rem; font-weight: 700; color: #FBBF24; background: #382405; padding: 2px 6px; border-radius: 6px; border: 1px solid #573C10;">CHOFER</span>
-                </div>
-                <div>
-                    <div style="font-weight: 700; font-size: 0.88rem; color: var(--lcp-navy);">Hoja de Ruta</div>
-                    <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Hitos y Novedades</div>
-                </div>
-            </a>
-
-            <!-- Facturación -->
-            <a href="/facturacion" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #8B5CF6;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #2E1065; display: flex; align-items: center; justify-content: center; color: #C4B5FD;">
-                        <i class="fa-solid fa-file-invoice-dollar" style="font-size: 1.2rem;"></i>
-                    </div>
-                    <span style="font-size: 0.65rem; font-weight: 700; color: #C4B5FD; background: #2E1065; padding: 2px 6px; border-radius: 6px; border: 1px solid #4C1D95;">AUDITORÍA</span>
-                </div>
-                <div>
-                    <div style="font-weight: 700; font-size: 0.88rem; color: var(--lcp-navy);">Facturación</div>
-                    <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Liquidaciones y Canon</div>
-                </div>
+                <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">Inbox / Chat</div>
+                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Salas e Incidentes</div>
             </a>
         </div>
     </div>
 
-    @if (CurrentUser?.Rol == RolUsuario.Administrador)
+    <!-- Módulo Exclusivo de Administrador (Paridad _Layout.cshtml MVC) -->
+    @if (LcpDomainHelpers.EsAdministrador(RolActual))
     {
-        <!-- Administrator Dedicated Management Module -->
-        <div style="margin-top: 10px;">
+        <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h3 style="font-size: 0.95rem; font-weight: 800; color: #EF4444; display: flex; align-items: center; gap: 6px;">
+                <h3 style="font-size: 0.96rem; font-weight: 800; color: #991B1B; margin: 0; display: flex; align-items: center; gap: 6px;">
                     <i class="fa-solid fa-shield-halved"></i>
-                    <span>Panel de Control - Administrador</span>
+                    <span>Administración LCP</span>
                 </h3>
-                <span class="badge-pill" style="background: #331111; color: #F87171; border: 1px solid #551D1D; font-size: 0.65rem; font-weight: 700;">ROL ADMIN</span>
+                <span class="badge-pill badge-admin" style="font-size: 0.64rem;">SOLO ADMIN</span>
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
-                <!-- Usuarios & Personal -->
-                <a href="/admin/usuarios" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #EF4444;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                        <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #331111; display: flex; align-items: center; justify-content: center; color: #EF4444;">
-                            <i class="fa-solid fa-users-gear" style="font-size: 1.2rem;"></i>
-                        </div>
-                        <span style="font-size: 0.65rem; font-weight: 700; color: #F87171; background: #331111; padding: 2px 6px; border-radius: 6px; border: 1px solid #551D1D;">PERSONAL</span>
+                <a href="/admin/tarifas" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-teal);">
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy); margin-bottom: 2px;">
+                        <i class="fa-solid fa-tags" style="color: var(--lcp-teal); margin-right: 4px;"></i> Tarifas
                     </div>
-                    <div>
-                        <div style="font-weight: 700; font-size: 0.88rem; color: #FFFFFF;">Usuarios LCP</div>
-                        <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Altas y Accesos</div>
-                    </div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Cánones y Pesaje</div>
                 </a>
 
-                <!-- Choferes & Flota -->
-                <a href="/admin/conductores" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #10B981;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                        <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #0D2E1F; display: flex; align-items: center; justify-content: center; color: #10B981;">
-                            <i class="fa-solid fa-truck-front" style="font-size: 1.2rem;"></i>
-                        </div>
-                        <span style="font-size: 0.65rem; font-weight: 700; color: #34D399; background: #0D2E1F; padding: 2px 6px; border-radius: 6px; border: 1px solid #15573B;">FLOTA</span>
+                <a href="/admin/usuarios" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid #B91C1C;">
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy); margin-bottom: 2px;">
+                        <i class="fa-solid fa-users-gear" style="color: #B91C1C; margin-right: 4px;"></i> Personal Interno
                     </div>
-                    <div>
-                        <div style="font-weight: 700; font-size: 0.88rem; color: #FFFFFF;">Choferes y Flota</div>
-                        <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Camiones y Choferes</div>
-                    </div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Legajos RRHH y DNI/CV</div>
                 </a>
 
-                <!-- Aprobaciones -->
-                <a href="/admin/aprobaciones" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #F59E0B;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                        <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #33220A; display: flex; align-items: center; justify-content: center; color: #F59E0B;">
-                            <i class="fa-solid fa-user-check" style="font-size: 1.2rem;"></i>
-                        </div>
-                        <span style="font-size: 0.65rem; font-weight: 700; color: #FBBF24; background: #33220A; padding: 2px 6px; border-radius: 6px; border: 1px solid #573C10;">APROBAR</span>
+                <a href="/admin/aprobaciones" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-gold);">
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy); margin-bottom: 2px;">
+                        <i class="fa-solid fa-user-check" style="color: var(--lcp-gold); margin-right: 4px;"></i> Aprobaciones
                     </div>
-                    <div>
-                        <div style="font-weight: 700; font-size: 0.88rem; color: #FFFFFF;">Aprobaciones</div>
-                        <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Empresas y Choferes</div>
-                    </div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Empresas y Choferes</div>
                 </a>
 
-                <!-- Tarifario -->
-                <a href="/admin/tarifas" class="card-lcp" style="text-decoration: none; margin-bottom: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #0284C7;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                        <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #0C283E; display: flex; align-items: center; justify-content: center; color: #38BDF8;">
-                            <i class="fa-solid fa-calculator" style="font-size: 1.2rem;"></i>
-                        </div>
-                        <span style="font-size: 0.65rem; font-weight: 700; color: #38BDF8; background: #0C283E; padding: 2px 6px; border-radius: 6px; border: 1px solid #1E4666;">TARIFAS</span>
+                <a href="/admin/conductores" class="card-lcp" style="text-decoration: none; margin-bottom: 0; border-top: 3px solid var(--lcp-success);">
+                    <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy); margin-bottom: 2px;">
+                        <i class="fa-solid fa-truck-front" style="color: var(--lcp-success); margin-right: 4px;"></i> Flota LCP
                     </div>
-                    <div>
-                        <div style="font-weight: 700; font-size: 0.88rem; color: var(--lcp-navy);">Tarifario LCP</div>
-                        <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-top: 2px;">Valores y Cánones</div>
-                    </div>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Choferes y Unidades</div>
                 </a>
             </div>
         </div>
     }
 </div>
 
-<style>
-@@keyframes pulse {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
-    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
-    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
-}
-</style>
-
 @code {
     private UsuarioDto? CurrentUser;
-    private int ActiveOperationsCount = 2;
-    private int BusyDocksCount = 2;
-    private int PendingTasksCount = 3;
+    private RolUsuario? RolActual => CurrentUser?.Rol;
+
+    private int ActiveOperationsCount = 0;
+    private int BusyDocksCount = 0;
+    private int TotalDocksCount = 6;
+    private int PendingTasksCount = 0;
+    private int MisContratosActivosCount = 0;
     private SolicitudOperacionDto? OngoingOperation;
 
     protected override async Task OnInitializedAsync()
     {
-        var isAuth = await TokenStorage.IsAuthenticatedAsync();
-        if (!isAuth)
-        {
-            Nav.NavigateTo("/");
-            return;
-        }
-
         CurrentUser = await TokenStorage.GetUserAsync();
+        await CargarResumenAsync();
+    }
 
+    private async Task CargarResumenAsync()
+    {
         try
         {
-            var solicitudes = await ApiClient.GetSolicitudesAsync();
-            ActiveOperationsCount = solicitudes.Count(s => s.Estado == EstadoSolicitud.EnCurso || s.Estado == EstadoSolicitud.Programada || s.Estado == EstadoSolicitud.Pendiente);
-            OngoingOperation = solicitudes.FirstOrDefault(s => s.Estado == EstadoSolicitud.EnCurso) ?? solicitudes.FirstOrDefault();
+            var solsTask = ApiClient.GetSolicitudesAsync();
+            var tasksTask = ApiClient.GetTareasCalendarioAsync(DateTime.Today);
+            var darsenasTask = ApiClient.GetDarsenasAsync();
 
-            var darsenas = await ApiClient.GetDarsenasAsync();
+            await Task.WhenAll(solsTask, tasksTask, darsenasTask);
+
+            var sols = solsTask.Result;
+            var tareas = tasksTask.Result;
+            var darsenas = darsenasTask.Result;
+
+            ActiveOperationsCount = sols.Count(s => s.Estado == EstadoSolicitud.EnCurso || s.Estado == EstadoSolicitud.Programada || s.Estado == EstadoSolicitud.Pendiente);
+            OngoingOperation = sols.FirstOrDefault(s => s.Estado == EstadoSolicitud.EnCurso)
+                            ?? sols.FirstOrDefault(s => s.Estado == EstadoSolicitud.Programada);
+
+            TotalDocksCount = darsenas.Count > 0 ? darsenas.Count : 6;
             BusyDocksCount = darsenas.Count(d => d.EstadoActual == EstadoDarsena.Ocupada || d.EstadoActual == EstadoDarsena.TurnoAsignado);
-
-            var tareas = await ApiClient.GetTareasCalendarioAsync();
             PendingTasksCount = tareas.Count(t => t.EstadoTarea != "Completada");
+
+            if (LcpDomainHelpers.EsCliente(RolActual))
+            {
+                var contratos = await ApiClient.GetMisContratosAsync();
+                MisContratosActivosCount = contratos.Count(c => c.Estado == EstadoContratoDarsena.Activo);
+            }
         }
         catch { }
     }
 }
-

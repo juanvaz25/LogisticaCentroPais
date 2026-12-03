@@ -2,156 +2,155 @@
 @page "/hoja-de-ruta/{Id:int}"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject NavigationManager Nav
 @inject UiNotificationService Notifier
 
-<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-    <!-- Title -->
-    <div>
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Hoja de Ruta - Conductor</h2>
-        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Seguimiento de Hitos de Transporte Flota LCP</div>
+@* HOJA DE RUTA E ITINERARIO (PARIDAD CON Conductor/Index.cshtml y HojaDeRuta.cshtml):
+   - Cuando se accede sin {Id}, lista los viajes activos e históricos del Conductor (o asignados).
+   - Al abrir un viaje específico, presenta exactamente los hitos secuenciales de Flota LCP (Doble Viaje)
+     o Chofer Propio (Tramo Simple), sincronizando ObservacionesChofer y EstadoViaje con LCP.Api
+     mediante SolicitudId (api/solicitudes/{id}/viaje).
+   - Incluye reporte de demora/incidente en ruta (EstadoViaje.ConIncidenteDemora). *@
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Hoja de Ruta Oficial</h2>
+            <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Itinerario, hitos de viaje y novedades</div>
+        </div>
+        @if (Id.HasValue && MisSolicitudes.Any())
+        {
+            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/hoja-de-ruta")'>
+                Mis Viajes (@MisSolicitudes.Count)
+            </button>
+        }
     </div>
 
     @if (IsLoading)
     {
-        <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.8rem;">Cargando viaje activo...</div>
+        <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+            <div style="font-size: 0.8rem; margin-top: 6px;">Cargando hoja de ruta...</div>
         </div>
     }
-    else if (Viaje == null)
+    else if (!Id.HasValue && SolicitudActual == null)
     {
-        <div class="card-lcp" style="text-align: center; padding: 30px;">
-            <i class="fa-solid fa-truck" style="font-size: 2.2rem; color: #CBD5E1; margin-bottom: 10px;"></i>
-            <div style="font-weight: 700; color: var(--lcp-navy);">No tienes viajes asignados actualmente</div>
-            <p style="font-size: 0.78rem; color: var(--lcp-text-muted); margin-top: 4px;">Cuando el operador programe un viaje aparecerá aquí.</p>
-        </div>
-    }
-    else
-    {
-        <!-- Trip Info Card -->
-        <div class="card-lcp" style="padding: 16px; border-left: 4px solid var(--lcp-gold);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                <div>
-                    <span style="font-size: 0.68rem; color: #64748B; font-weight: 700;">VIAJE N° @Viaje.Id</span>
-                    <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--lcp-navy);">@Viaje.CodigoSolicitud</h3>
+        @if (!MisSolicitudes.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 32px 16px;">
+                <i class="fa-solid fa-truck" style="font-size: 2rem; color: var(--lcp-text-muted); margin-bottom: 8px;"></i>
+                <div style="font-weight: 800; color: var(--lcp-navy);">No tenés viajes asignados</div>
+                <p style="font-size: 0.78rem; color: var(--lcp-text-muted); margin: 4px 0 0;">Cuando el Operador programe una operación aparecerá aquí.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var s in MisSolicitudes)
+            {
+                <div class="card-lcp" style="margin-bottom: 0; cursor: pointer; border-left: 4px solid var(--lcp-gold);" @onclick='() => Nav.NavigateTo($"/hoja-de-ruta/{s.Id}")'>
+                    <div class="card-header-clean">
+                        <span style="font-weight: 800; color: var(--lcp-navy);">@s.CodigoSolicitud · @s.DarsenaCodigo</span>
+                        <span class="badge-pill @(s.Estado == EstadoSolicitud.Completada ? "bg-completada" : s.Estado == EstadoSolicitud.EnCurso ? "bg-encurso" : "bg-programada")" style="font-size: 0.68rem;">
+                            @(s.EstadoViaje?.ToString() ?? s.EstadoNombre)
+                        </span>
+                    </div>
+                    <div style="font-weight: 700; font-size: 0.86rem; color: var(--lcp-navy); margin-bottom: 4px;">@s.ClienteRazonSocial</div>
+                    <div style="font-size: 0.76rem; color: var(--lcp-text-muted); margin-bottom: 6px;">@s.CiudadOrigen → @s.CiudadDestino (@s.DistanciaEstimadaKm.ToString("N0") km)</div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--lcp-teal); font-weight: 700;">
+                        <span>@s.ModalidadNombre</span>
+                        <span>Abrir Hoja de Ruta →</span>
+                    </div>
                 </div>
-                <span class="badge-pill" style="background-color: #FEF3C7; color: #B45309;">
-                    @Viaje.PatenteCamion
+            }
+        }
+    }
+    else if (SolicitudActual != null)
+    {
+        @* Tarjeta resumen de viaje *@
+        <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-gold);">
+            <div class="card-header-clean">
+                <div>
+                    <span style="font-size: 0.68rem; color: var(--lcp-text-muted); font-weight: 700;">OPERACIÓN</span>
+                    <div style="font-size: 1.06rem; font-weight: 800; color: var(--lcp-navy);">@SolicitudActual.CodigoSolicitud</div>
+                </div>
+                <span class="badge-pill bg-pendiente">
+                    @(string.IsNullOrWhiteSpace(SolicitudActual.ConductorPatente) ? "Flota LCP" : SolicitudActual.ConductorPatente)
                 </span>
             </div>
 
-            <div style="display: flex; align-items: center; justify-content: space-between; background: #182330; border: 1px solid var(--lcp-border); padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.78rem;">
-                <div>
-                    <div style="font-size: 0.65rem; color: #94A3B8;">ORIGEN</div>
-                    <strong style="color: #FFFFFF;">@Viaje.Origen</strong>
+            <div class="info-box-soft" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.78rem;">
+                <div style="flex: 1;">
+                    <div style="font-size: 0.64rem; color: var(--lcp-text-muted);">ORIGEN</div>
+                    <strong>@SolicitudActual.CiudadOrigen</strong>
                 </div>
-                <div style="color: var(--lcp-gold);"><i class="fa-solid fa-arrow-right"></i></div>
-                <div style="text-align: right;">
-                    <div style="font-size: 0.65rem; color: #94A3B8;">DESTINO</div>
-                    <strong style="color: #FFFFFF;">@Viaje.Destino</strong>
+                <i class="fa-solid fa-arrow-right" style="color: var(--lcp-gold); margin: 0 8px;"></i>
+                <div style="flex: 1; text-align: right;">
+                    <div style="font-size: 0.64rem; color: var(--lcp-text-muted);">DESTINO</div>
+                    <strong>@SolicitudActual.CiudadDestino</strong>
                 </div>
             </div>
 
-            <div style="font-size: 0.75rem; color: #64748B;">
-                <i class="fa-solid fa-door-open" style="color: var(--lcp-teal); margin-right: 4px;"></i>
-                <span>Puerta: <strong>@Viaje.PuertaIngresoAsignada</strong></span>
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--lcp-text-muted);">
+                <span><strong>Dársena:</strong> @SolicitudActual.DarsenaCodigo</span>
+                <span><strong>Viaje:</strong> @EstadoViajeActual</span>
             </div>
         </div>
 
-        <!-- Sequential Milestones Step Tracker -->
-        <div class="card-lcp" style="padding: 16px;">
-            <div class="card-header-clean" style="margin-bottom: 14px;">
-                <span style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">
+        @* Hitos Secuenciales *@
+        <div class="card-lcp" style="margin-bottom: 0;">
+            <div class="card-header-clean">
+                <span style="font-weight: 800; font-size: 0.86rem; color: var(--lcp-navy);">
                     <i class="fa-solid fa-list-check" style="color: var(--lcp-teal); margin-right: 6px;"></i>
-                    Hitos del Recorrido (1 al 5)
+                    @(SolicitudActual.EsDobleViaje ? "Hitos Flota LCP (Doble Viaje)" : "Hitos Chofer Propio")
                 </span>
-                <span style="font-size: 0.72rem; color: var(--lcp-gold); font-weight: 700;">Paso @CurrentStep de 5</span>
+                <span style="font-size: 0.74rem; color: var(--lcp-gold); font-weight: 800;">Paso @PasoActual de @PasosHoja.Count</span>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 14px;">
-                <!-- Step 1 -->
-                <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 1 ? "background: #10B981; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
-                        @if (CurrentStep > 1) { <i class="fa-solid fa-check"></i> } else { <span>1</span> }
-                    </div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">Viaje Asignado y Aceptado</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Vehículo verificado y documentación lista</div>
-                    </div>
-                </div>
-
-                <!-- Step 2 -->
-                <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 2 ? "background: #10B981; color: white;" : CurrentStep == 1 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
-                        @if (CurrentStep > 2) { <i class="fa-solid fa-check"></i> } else { <span>2</span> }
-                    </div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">En Ruta hacia Origen</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Camión en desplazamiento para levantar carga</div>
-                    </div>
-                </div>
-
-                <!-- Step 3 -->
-                <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 3 ? "background: #10B981; color: white;" : CurrentStep == 2 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
-                        @if (CurrentStep > 3) { <i class="fa-solid fa-check"></i> } else { <span>3</span> }
-                    </div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">Carga en Origen Completada</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Mercadería estibada y precintos colocados</div>
-                    </div>
-                </div>
-
-                <!-- Step 4 -->
-                <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 4 ? "background: #10B981; color: white;" : CurrentStep == 3 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
-                        @if (CurrentStep > 4) { <i class="fa-solid fa-check"></i> } else { <span>4</span> }
-                    </div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">En Tránsito hacia Base LCP</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Ruta provincial hacia Santa Rosa</div>
-                    </div>
-                </div>
-
-                <!-- Step 5 -->
-                <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; @(CurrentStep >= 5 ? "background: #10B981; color: white;" : CurrentStep == 4 ? "background: #F59E0B; color: white;" : "background: #182330; border: 1px solid var(--lcp-border); color: #94A3B8;")">
-                        @if (CurrentStep >= 5) { <i class="fa-solid fa-check"></i> } else { <span>5</span> }
-                    </div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">En Predio Dársena LCP</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Arribado a balanza para descarga del operador</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Milestone Advance Button -->
-            <div style="margin-top: 18px;">
-                @if (CurrentStep < 5)
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                @foreach (var paso in PasosHoja)
                 {
-                    <button class="btn-lcp-primary" @onclick="AvanzarPaso">
-                        <i class="fa-solid fa-forward-step"></i>
-                        <span>Confirmar Paso @(CurrentStep + 1): @GetNombrePaso(CurrentStep + 1)</span>
+                    bool completado = PasoActual > paso.Numero;
+                    bool esActivo = PasoActual == paso.Numero;
+                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                        <div style="width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; background: @(completado ? "#2B7A4B" : esActivo ? "#C2821E" : "#EFECE6"); color: @(completado || esActivo ? "#FFFFFF" : "#6C7A82"); border: 1px solid @(completado ? "#2B7A4B" : esActivo ? "#C2821E" : "#DDD7CD");">
+                            @if (completado) { <i class="fa-solid fa-check"></i> } else { @paso.Numero }
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 800; font-size: 0.84rem; color: var(--lcp-navy);">@paso.Titulo</div>
+                            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@paso.Detalle</div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (EsConductor && SolicitudActual.Estado != EstadoSolicitud.Completada && SolicitudActual.Estado != EstadoSolicitud.Cancelada)
+            {
+                var siguiente = PasosHoja.FirstOrDefault(p => p.Numero == PasoActual && p.AccionablePorChofer);
+                @if (siguiente != null)
+                {
+                    <button type="button" class="btn-lcp-primary" style="margin-top: 16px;" @onclick="() => RegistrarHitoAsync(siguiente)" disabled="@IsUpdating">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>@(IsUpdating ? "Actualizando..." : $"Confirmar: {siguiente.Titulo}")</span>
                     </button>
                 }
                 else
                 {
-                    <div style="background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; padding: 12px; border-radius: 10px; text-align: center; font-size: 0.85rem; font-weight: 700;">
-                        <i class="fa-solid fa-circle-check"></i>
-                        <span>¡Todos los hitos de viaje completados! El operador realizará la descarga en muelle.</span>
+                    <div class="info-box-soft" style="margin-top: 14px; font-size: 0.76rem; color: var(--lcp-success); font-weight: 700; text-align: center;">
+                        ✓ Arribo confirmado en predio LCP. Aguardando operación física del Operador de Patio.
                     </div>
                 }
-            </div>
+            }
         </div>
 
-        <!-- Incidents & Communication Buttons -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <button class="btn-lcp-outline" style="border-color: #FECACA; color: #DC2626;" @onclick="() => MostrarModalIncidente = true">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-                <span>Reportar Demora</span>
-            </button>
-            <a href="/chat" class="btn-lcp-outline" style="text-decoration: none;">
+        <div style="display: grid; grid-template-columns: @(EsConductor ? "1fr 1fr" : "1fr"); gap: 8px;">
+            @if (EsConductor)
+            {
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; border-color: #EF9A9A; color: #B91C1C;" @onclick="() => MostrarModalIncidente = true">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Reportar Demora</span>
+                </button>
+            }
+            <a href="/chat/GRP-SOL-@SolicitudActual.Id" class="btn-lcp-outline btn-lcp-sm" style="width: 100%;">
                 <i class="fa-solid fa-comments" style="color: var(--lcp-teal);"></i>
                 <span>Chat Operativo</span>
             </a>
@@ -159,25 +158,18 @@
     }
 </div>
 
-<!-- Modal Reportar Incidente -->
-@if (MostrarModalIncidente)
+@if (MostrarModalIncidente && SolicitudActual != null)
 {
     <div class="modal-overlay" @onclick="() => MostrarModalIncidente = false">
-        <div class="modal-content-mobile" @onclick:stopPropagation="true">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
             <div class="modal-handle-bar"></div>
-            <div class="modal-header-lcp">
-                <div>
-                    <h3 style="font-size: 1rem; font-weight: 800; color: #DC2626;">Reportar Incidente / Demora</h3>
-                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Notifica al operador y cliente al instante</div>
-                </div>
-                <button style="background: none; border: none; font-size: 1.2rem; color: #94A3B8; cursor: pointer;" @onclick="() => MostrarModalIncidente = false">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+            <div class="modal-header-mobile">
+                <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: #991B1B;">Reportar Demora / Incidente</h3>
+                <button type="button" class="btn-close-modal" @onclick="() => MostrarModalIncidente = false">✕</button>
             </div>
-
             <div class="modal-body-scroll">
                 <div class="form-group-lcp">
-                    <label class="form-label-lcp">Motivo de la Demora</label>
+                    <label class="form-label-lcp">Motivo del Incidente *</label>
                     <select class="form-select-lcp" @bind="TipoIncidenteTemp">
                         <option value="Tránsito / Desvío en Ruta">Tránsito / Desvío en Ruta</option>
                         <option value="Clima Adverso / Lluvia">Clima Adverso / Lluvia</option>
@@ -185,19 +177,14 @@
                         <option value="Demora en Carga de Origen">Demora en Carga de Origen</option>
                     </select>
                 </div>
-
                 <div class="form-group-lcp">
-                    <label class="form-label-lcp">Detalle para el Centro de Control</label>
-                    <textarea rows="3" class="form-textarea-lcp" placeholder="Describe brevemente la situación..." @bind="DetalleIncidenteTemp"></textarea>
+                    <label class="form-label-lcp">Detalle *</label>
+                    <textarea rows="3" class="form-textarea-lcp" @bind="DetalleIncidenteTemp" placeholder="Describí el motivo de la demora..."></textarea>
                 </div>
             </div>
-
             <div class="modal-footer-lcp">
-                <button class="btn-lcp-outline" @onclick="() => MostrarModalIncidente = false">Cancelar</button>
-                <button class="btn-lcp-gold" style="background: #DC2626;" @onclick="EnviarIncidente">
-                    <i class="fa-solid fa-bullhorn"></i>
-                    <span>Enviar Notificación</span>
-                </button>
+                <button type="button" class="btn-lcp-outline" @onclick="() => MostrarModalIncidente = false">Cancelar</button>
+                <button type="button" class="btn-lcp-primary" style="background: #B91C1C;" @onclick="EnviarIncidente">Notificar Incidente</button>
             </div>
         </div>
     </div>
@@ -206,43 +193,85 @@
 @code {
     [Parameter] public int? Id { get; set; }
 
-    private ViajeDto? Viaje;
-    private int CurrentStep = 3;
+    private sealed record HitoPaso(int Numero, string Titulo, string Detalle, EstadoViaje EstadoDestino, string MarcaObservacion, bool AccionablePorChofer);
+
+    private UsuarioDto? CurrentUser;
+    private List<SolicitudOperacionDto> MisSolicitudes = new();
+    private SolicitudOperacionDto? SolicitudActual;
     private bool IsLoading = true;
+    private bool IsUpdating = false;
     private bool MostrarModalIncidente = false;
     private string TipoIncidenteTemp = "Tránsito / Desvío en Ruta";
-    private string DetalleIncidenteTemp = string.Empty;
+    private string DetalleIncidenteTemp = "";
 
-    protected override async Task OnInitializedAsync()
+    private bool EsConductor => LcpDomainHelpers.EsConductor(CurrentUser?.Rol);
+    private EstadoViaje EstadoViajeActual => SolicitudActual?.EstadoViaje ?? EstadoViaje.Asignado;
+
+    private List<HitoPaso> PasosHoja => SolicitudActual?.EsDobleViaje == true
+        ? new List<HitoPaso>
+        {
+            new(1, "Salida de Base LCP hacia Cliente", "Inicio de trayecto hacia el establecimiento del cliente.", EstadoViaje.EnRuta, "Paso 1: En ruta hacia origen", true),
+            new(2, "Llegada al Origen del Cliente", "Arribo al depósito de origen para retirar/entregar carga.", EstadoViaje.EnRuta, "Paso 2: Llegada a origen del cliente", true),
+            new(3, "Carga / Descarga Completada en Origen", "Mercadería verificada con remito.", EstadoViaje.EnRuta, "Paso 3: Carga en origen completada", true),
+            new(4, "Retorno hacia Base Central LCP", "Unidad en ruta de regreso a Santa Rosa.", EstadoViaje.EnRuta, "Paso 4: En tránsito hacia Base LCP", true),
+            new(5, "Arribo a Predio Dársena LCP", "Camión posicionado en Calle San Martín 245.", EstadoViaje.EnPredioDarsena, "Paso 5: Arribo a Predio Dársena LCP", true),
+            new(6, "Operación Física en Dársena (Operador)", "Control físico e inventario actualizado por Operador LCP.", EstadoViaje.DescargadoCompletado, "Paso 6: Completado", false)
+        }
+        : new List<HitoPaso>
+        {
+            new(1, "Salida del Camión Propio", "Camión propio en camino al predio LCP.", EstadoViaje.EnRuta, "Paso 1: En ruta directo a LCP", true),
+            new(2, "En Tránsito por Corredor Vial", "Desplazamiento hacia Santa Rosa, La Pampa.", EstadoViaje.EnRuta, "Paso 2: En tránsito hacia LCP", true),
+            new(3, "Arribo a Dársena LCP (San Martín 245)", "Unidad estacionada en muelle asignado.", EstadoViaje.EnPredioDarsena, "Paso 3: Arribo a Dársena LCP", true),
+            new(4, "Descarga / Despacho en Muelle (Operador)", "Cierre operativo por personal de patio LCP.", EstadoViaje.DescargadoCompletado, "Paso 4: Completado", false)
+        };
+
+    private int PasoActual
     {
-        await CargarViaje();
+        get
+        {
+            if (SolicitudActual == null) return 1;
+            var obs = SolicitudActual.ViajeInfo?.ObservacionesChofer ?? "";
+            if (SolicitudActual.Estado == EstadoSolicitud.Completada || EstadoViajeActual == EstadoViaje.DescargadoCompletado)
+                return SolicitudActual.EsDobleViaje ? 6 : 4;
+
+            if (SolicitudActual.EsDobleViaje)
+            {
+                if (obs.Contains("Paso 5") || EstadoViajeActual == EstadoViaje.EnPredioDarsena) return 6;
+                if (obs.Contains("Paso 4")) return 5;
+                if (obs.Contains("Paso 3")) return 4;
+                if (obs.Contains("Paso 2")) return 3;
+                if (obs.Contains("Paso 1") || EstadoViajeActual == EstadoViaje.EnRuta) return 2;
+                return 1;
+            }
+            else
+            {
+                if (EstadoViajeActual >= EstadoViaje.EnPredioDarsena || obs.Contains("Paso 3")) return 4;
+                if (obs.Contains("Paso 2")) return 3;
+                if (EstadoViajeActual >= EstadoViaje.EnRuta || obs.Contains("Paso 1")) return 2;
+                return 1;
+            }
+        }
     }
 
-    private async Task CargarViaje()
+    protected override async Task OnParametersSetAsync()
+    {
+        CurrentUser = await TokenStorage.GetUserAsync();
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
     {
         IsLoading = true;
         try
         {
             if (Id.HasValue)
             {
-                Viaje = await ApiClient.GetViajeByIdAsync(Id.Value);
+                SolicitudActual = await ApiClient.GetSolicitudByIdAsync(Id.Value);
             }
             else
             {
-                var viajes = await ApiClient.GetMisViajesAsync();
-                Viaje = viajes.FirstOrDefault();
-            }
-
-            if (Viaje != null)
-            {
-                CurrentStep = Viaje.EstadoViaje switch
-                {
-                    EstadoViaje.Asignado => 1,
-                    EstadoViaje.EnRuta => 3,
-                    EstadoViaje.EnPredioDarsena => 5,
-                    EstadoViaje.DescargadoCompletado => 5,
-                    _ => 3
-                };
+                MisSolicitudes = await ApiClient.GetSolicitudesAsync();
+                SolicitudActual = null;
             }
         }
         finally
@@ -251,57 +280,64 @@
         }
     }
 
-    private async Task AvanzarPaso()
+    private async Task RegistrarHitoAsync(HitoPaso paso)
     {
-        if (CurrentStep < 5 && Viaje != null)
+        if (SolicitudActual == null) return;
+        IsUpdating = true;
+        try
         {
-            CurrentStep++;
-            var nuevoEstado = CurrentStep switch
+            var ok = await ApiClient.ActualizarEstadoViajeAsync(SolicitudActual.Id, new ActualizarViajeRequestDto
             {
-                1 => EstadoViaje.Asignado,
-                2 => EstadoViaje.EnRuta,
-                3 => EstadoViaje.EnRuta,
-                4 => EstadoViaje.EnRuta,
-                5 => EstadoViaje.EnPredioDarsena,
-                _ => EstadoViaje.EnRuta
-            };
-
-            await ApiClient.ActualizarEstadoViajeAsync(Viaje.Id, new ActualizarViajeRequestDto
-            {
-                EstadoViaje = nuevoEstado,
-                HitoAlcanzado = GetNombrePaso(CurrentStep),
-                Observaciones = $"Paso {CurrentStep} completado por conductor"
+                EstadoViaje = paso.EstadoDestino,
+                HitoAlcanzado = paso.Titulo,
+                Observaciones = paso.MarcaObservacion
             });
-
-            Notifier.Success($"Hito '{GetNombrePaso(CurrentStep)}' registrado correctamente.");
+            if (ok)
+            {
+                Notifier.Success($"Hito '{paso.Titulo}' registrado.");
+                await CargarAsync();
+            }
+            else
+            {
+                Notifier.Error("No se pudo actualizar el estado del viaje.");
+            }
+        }
+        finally
+        {
+            IsUpdating = false;
         }
     }
 
     private async Task EnviarIncidente()
     {
-        if (Viaje == null) return;
-        var msg = $"⚠️ INCIDENTE EN RUTA ({TipoIncidenteTemp}): {DetalleIncidenteTemp}";
-        await ApiClient.EnviarMensajeChatAsync(new EnviarMensajeDto
+        if (SolicitudActual == null || string.IsNullOrWhiteSpace(DetalleIncidenteTemp))
         {
-            ConversacionId = $"solicitud_{Viaje.SolicitudOperacionId}",
-            TextoMensaje = msg,
-            EsIncidenteRuta = true,
-            SolicitudOperacionId = Viaje.SolicitudOperacionId
+            Notifier.Warning("Detallá el motivo de la demora.");
+            return;
+        }
+
+        var motivo = $"⚠️ {TipoIncidenteTemp}: {DetalleIncidenteTemp.Trim()}";
+        var ok = await ApiClient.ActualizarEstadoViajeAsync(SolicitudActual.Id, new ActualizarViajeRequestDto
+        {
+            EstadoViaje = EstadoViaje.ConIncidenteDemora,
+            HitoAlcanzado = "🚨 Demora / Incidente en ruta reportado por Conductor",
+            Observaciones = motivo
         });
 
-        Notifier.Warning("Incidente notificado al operador y registrado en el chat operativo.");
-        MostrarModalIncidente = false;
-        DetalleIncidenteTemp = string.Empty;
+        await ApiClient.EnviarMensajeChatAsync(new EnviarMensajeDto
+        {
+            ConversacionId = $"GRP-SOL-{SolicitudActual.Id}",
+            SolicitudOperacionId = SolicitudActual.Id,
+            TextoMensaje = motivo,
+            EsIncidenteRuta = true
+        });
+
+        if (ok)
+        {
+            Notifier.Warning("Incidente notificado al operador y cliente.");
+            MostrarModalIncidente = false;
+            DetalleIncidenteTemp = "";
+            await CargarAsync();
+        }
     }
-
-    private string GetNombrePaso(int paso) => paso switch
-    {
-        1 => "Viaje Asignado",
-        2 => "En Ruta hacia Origen",
-        3 => "Carga en Origen",
-        4 => "En Tránsito a LCP",
-        5 => "En Predio Dársena",
-        _ => "En Proceso"
-    };
 }
-

@@ -4,153 +4,371 @@
 @inject ITokenStorage TokenStorage
 @inject UiNotificationService Notifier
 
-<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-    <!-- Title -->
-    <div>
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Liquidaciones y Facturación</h2>
-        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Auditoría de Servicios y Canon de Dársenas</div>
-    </div>
-
-    <!-- Summary Metrics -->
-    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
-        <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 3px solid #F59E0B;">
-            <div style="font-size: 0.68rem; color: #64748B; text-transform: uppercase;">Pendientes Auditoría</div>
-            <div style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin-top: 2px;">
-                @Liquidaciones.Count(l => l.Estado == EstadoLiquidacion.PendienteDeAuditoria)
-            </div>
-            <div style="font-size: 0.7rem; color: #F59E0B; font-weight: 600;">Revisión Requerida</div>
-        </div>
-
-        <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 3px solid #10B981;">
-            <div style="font-size: 0.68rem; color: #64748B; text-transform: uppercase;">Total Validadas</div>
-            <div style="font-size: 1.15rem; font-weight: 800; color: #10B981; margin-top: 2px;">
-                @Liquidaciones.Count(l => l.Estado == EstadoLiquidacion.Validada)
-            </div>
-            <div style="font-size: 0.7rem; color: #10B981; font-weight: 600;">Aprobadas</div>
-        </div>
-    </div>
-
-    <!-- Liquidations List -->
-    @if (IsLoading)
+@* FACTURACIÓN, COMPROBANTES Y AUDITORÍA FINANCIERA:
+   Paridad 1:1 con Facturacion/Index.cshtml (LCP.Web) para roles Auditor, Cliente y Administrador.
+   - Muestra KPIs reales de liquidación.
+   - Para Auditor/Admin: Evaluación Técnica de solicitudes de dársena (Aprobar/Rechazar) y Habilitación tras carga de factura.
+   - Permite adjuntar Facturas/Remitos/Comprobantes/Cartas de Porte (<InputFile>), previsualizar imágenes/URLs
+     y auditar liquidaciones (bloqueando Validación si falta factura respaldatoria). *@
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px;">
+    @if (!TieneAcceso)
     {
-        <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.8rem;">Cargando liquidaciones...</div>
-        </div>
-    }
-    else if (!Liquidaciones.Any())
-    {
-        <div class="card-lcp" style="text-align: center; padding: 30px;">
-            <i class="fa-solid fa-receipt" style="font-size: 2.2rem; color: #CBD5E1; margin-bottom: 8px;"></i>
-            <div style="font-weight: 700; color: var(--lcp-navy);">No hay liquidaciones emitidas</div>
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Acceso Restringido</div>
+            <p style="font-size: 0.8rem; color: var(--lcp-text-muted);">Módulo habilitado para Cliente, Auditor y Administrador.</p>
         </div>
     }
     else
     {
-        @foreach (var liq in Liquidaciones)
-        {
-            <div class="card-lcp" style="padding: 14px; border-left: 4px solid @(liq.Estado == EstadoLiquidacion.Validada ? "#10B981" : liq.Estado == EstadoLiquidacion.Observada ? "#EF4444" : "#F59E0B");">
-                <div class="card-header-clean" style="margin-bottom: 8px; padding-bottom: 8px;">
-                    <div>
-                        <span style="font-weight: 800; font-size: 0.9rem; color: var(--lcp-navy);">@liq.NumeroComprobante</span>
-                        <div style="font-size: 0.68rem; color: var(--lcp-text-muted);">@liq.TipoLiquidacionNombre</div>
-                    </div>
-                    <span class="badge-pill" style="@GetLiqBadgeStyle(liq.Estado)">
-                        @liq.EstadoNombre
-                    </span>
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Facturación y Auditoría</h2>
+            <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Liquidaciones, comprobantes comerciales y contratos de dársenas</div>
+        </div>
+
+        @* KPIs financieros *@
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+            <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 4px solid var(--lcp-gold);">
+                <div style="font-size: 0.68rem; color: var(--lcp-text-muted); text-transform: uppercase; font-weight: 700;">Pendiente Auditoría</div>
+                <div style="font-size: 1.12rem; font-weight: 900; color: #92400E;">
+                    $@(Kpis?.MontoPendienteAuditoria.ToString("N0") ?? Liquidaciones.Where(l => l.Estado == EstadoLiquidacion.PendienteDeAuditoria).Sum(l => l.ImporteTotal).ToString("N0"))
                 </div>
-
-                <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF; margin-bottom: 4px;">
-                    <i class="fa-solid fa-building" style="margin-right: 4px; color: #94A3B8;"></i>@liq.ClienteRazonSocial
-                </div>
-
-                <div style="font-size: 0.72rem; color: #CBD5E1; background: #182330; border: 1px solid var(--lcp-border); padding: 8px; border-radius: 6px; margin-bottom: 10px;">
-                    @liq.VariablesAplicadasResumen
-                </div>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--lcp-border); padding-top: 8px;">
-                    <div>
-                        <div style="font-size: 0.65rem; color: #94A3B8;">TOTAL LIQUIDADO</div>
-                        <div style="font-size: 1.15rem; font-weight: 800; color: #38BDF8;">$@liq.ImporteTotal.ToString("N2")</div>
-                    </div>
-
-                    @if (CurrentUser?.Rol == RolUsuario.Auditor || CurrentUser?.Rol == RolUsuario.Administrador)
-                    {
-                        <button class="btn-lcp-outline btn-lcp-sm" style="font-size: 0.75rem; padding: 6px 12px;" @onclick="() => AbrirModalAuditoria(liq)">
-                            <i class="fa-solid fa-stamp" style="color: #8B5CF6;"></i>
-                            <span>Auditar</span>
-                        </button>
-                    }
-                    else
-                    {
-                        <span style="font-size: 0.7rem; color: #64748B;">
-                            <i class="fa-regular fa-calendar"></i> @liq.FechaEmision.ToString("dd/MM/yyyy")
-                        </span>
-                    }
+                <div style="font-size: 0.7rem; color: var(--lcp-gold); font-weight: 700;">
+                    @(Kpis?.CantidadPendientes ?? Liquidaciones.Count(l => l.Estado == EstadoLiquidacion.PendienteDeAuditoria)) comprobante(s)
                 </div>
             </div>
+            <div class="card-lcp" style="margin-bottom: 0; padding: 12px; border-left: 4px solid var(--lcp-success);">
+                <div style="font-size: 0.68rem; color: var(--lcp-text-muted); text-transform: uppercase; font-weight: 700;">Total Validado</div>
+                <div style="font-size: 1.12rem; font-weight: 900; color: var(--lcp-success);">
+                    $@(Kpis?.MontoTotalLiquidado.ToString("N0") ?? Liquidaciones.Where(l => l.Estado == EstadoLiquidacion.Validada).Sum(l => l.ImporteTotal).ToString("N0"))
+                </div>
+                <div style="font-size: 0.7rem; color: var(--lcp-success); font-weight: 700;">
+                    @(Kpis?.CantidadTotalValidadas ?? Liquidaciones.Count(l => l.Estado == EstadoLiquidacion.Validada)) validadas
+                </div>
+            </div>
+        </div>
+
+        @* Secciones exclusivas de Auditor/Admin para contratos de Dársenas *@
+        @if (PuedeAuditar)
+        {
+            @if (DarsenasParaHabilitar.Any())
+            {
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-success); background: #F5FBF7;">
+                    <div style="font-weight: 800; font-size: 0.9rem; color: #1B5E20; margin-bottom: 8px;">
+                        🔑 Facturas de Dársenas Listas para Habilitar (@DarsenasParaHabilitar.Count())
+                    </div>
+                    @foreach (var d in DarsenasParaHabilitar)
+                    {
+                        var compUrl = LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, d.ComprobantePagoUrl);
+                        <div class="info-box-soft" style="margin-bottom: 8px; background: #FFFFFF;">
+                            <div style="display: flex; justify-content: space-between; font-weight: 800; color: var(--lcp-navy);">
+                                <span>@d.DarsenaCodigo · @d.ClienteRazonSocial</span>
+                                <span>$@d.MontoTotalContrato.ToString("N0")</span>
+                            </div>
+                            <div style="font-size: 0.72rem; color: var(--lcp-text-muted); margin: 4px 0 8px;">
+                                @(d.MercaderiaAlmacenar) · @d.TipoAlmacenamiento
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                @if (!string.IsNullOrWhiteSpace(compUrl))
+                                {
+                                    <a href="@compUrl" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="flex: 1;">Ver Comprobante</a>
+                                }
+                                <button type="button" class="btn-lcp-success btn-lcp-sm" style="flex: 1;" @onclick="() => HabilitarDarsena(d.Id)">
+                                    ✓ Habilitar Dársena
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (SolicitudesDarsenaPendientes.Any())
+            {
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-teal);">
+                    <div style="font-weight: 800; font-size: 0.9rem; color: var(--lcp-navy); margin-bottom: 8px;">
+                        🛡️ Evaluación Técnica de Alquileres (@SolicitudesDarsenaPendientes.Count())
+                    </div>
+                    @foreach (var s in SolicitudesDarsenaPendientes)
+                    {
+                        <div class="info-box-soft" style="margin-bottom: 8px; background: #FFFFFF;">
+                            <div style="display: flex; justify-content: space-between; font-weight: 800; color: var(--lcp-navy);">
+                                <span>@s.DarsenaCodigo · @s.ClienteRazonSocial</span>
+                                <span>$@s.MontoTotalContrato.ToString("N0")</span>
+                            </div>
+                            <div style="font-size: 0.74rem; color: var(--lcp-text); margin: 4px 0;">
+                                <strong>Mercadería:</strong> @s.MercaderiaAlmacenar · <span style="color: var(--lcp-teal);">@s.TipoAlmacenamiento</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(s.ConsideracionesEspeciales))
+                            {
+                                <div style="font-size: 0.7rem; color: var(--lcp-text-muted); margin-bottom: 6px;">Notas: @s.ConsideracionesEspeciales</div>
+                            }
+                            <div style="display: flex; gap: 8px; margin-top: 6px;">
+                                <button type="button" class="btn-lcp-outline btn-lcp-sm" style="flex: 1; border-color: #EF9A9A; color: #B91C1C;" @onclick="() => AbrirRechazoContrato(s)">
+                                    ✕ Rechazar
+                                </button>
+                                <button type="button" class="btn-lcp-success btn-lcp-sm" style="flex: 1;" @onclick="() => AprobarContrato(s.Id)">
+                                    ✓ Aprobar Técnica
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+
+        @* Filtros de liquidaciones *@
+        <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+            <button type="button" class="badge-pill @(FiltroEstado == null ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroEstado = null">Todas (@Liquidaciones.Count)</button>
+            <button type="button" class="badge-pill @(FiltroEstado == EstadoLiquidacion.PendienteDeAuditoria ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroEstado = EstadoLiquidacion.PendienteDeAuditoria">Pendientes</button>
+            <button type="button" class="badge-pill @(FiltroEstado == EstadoLiquidacion.Validada ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroEstado = EstadoLiquidacion.Validada">Validadas</button>
+            <button type="button" class="badge-pill @(FiltroEstado == EstadoLiquidacion.Observada ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroEstado = EstadoLiquidacion.Observada">Observadas</button>
+        </div>
+
+        @if (IsLoading)
+        {
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando liquidaciones...</div>
+            </div>
+        }
+        else if (!LiquidacionesFiltradas.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 28px;">
+                <i class="fa-solid fa-receipt" style="font-size: 2rem; color: var(--lcp-text-muted); margin-bottom: 8px;"></i>
+                <div style="font-weight: 800; color: var(--lcp-navy);">No hay liquidaciones en este filtro</div>
+            </div>
+        }
+        else
+        {
+            @foreach (var liq in LiquidacionesFiltradas)
+            {
+                var tieneDocs = liq.DocumentosRespaldatorios.Any();
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid @GetLiqColor(liq.Estado);">
+                    <div class="card-header-clean">
+                        <div>
+                            <div style="font-weight: 800; font-size: 0.92rem; color: var(--lcp-navy);">@liq.NumeroComprobante</div>
+                            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@liq.TipoLiquidacionNombre · @liq.FechaEmision.ToString("dd/MM/yyyy")</div>
+                        </div>
+                        <span class="badge-pill @GetLiqBadgeClass(liq.Estado)" style="font-size: 0.68rem;">
+                            @liq.EstadoNombre
+                        </span>
+                    </div>
+
+                    <div style="font-size: 0.84rem; font-weight: 800; color: var(--lcp-navy); margin-bottom: 4px;">
+                        <i class="fa-solid fa-building" style="color: var(--lcp-text-muted); margin-right: 4px;"></i> @liq.ClienteRazonSocial
+                    </div>
+
+                    <div class="info-box-soft" style="font-size: 0.74rem; margin-bottom: 10px;">
+                        @liq.VariablesAplicadasResumen
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 1.12rem; font-weight: 900; color: var(--lcp-success);">$@liq.ImporteTotal.ToString("N2")</div>
+                            <div style="font-size: 0.68rem; font-weight: 700; color: @(tieneDocs ? "#1B5E20" : "#92400E");">
+                                @(tieneDocs ? $"✓ {liq.DocumentosRespaldatorios.Count} comprobante(s)" : "⚠ Falta factura / respaldo")
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => AbrirFichaLiquidacion(liq)">
+                            <i class="fa-solid fa-file-invoice"></i>
+                            <span>Ficha y Facturas</span>
+                        </button>
+                    </div>
+                </div>
+            }
         }
     }
 </div>
 
-<!-- Modal Auditoría de Liquidación -->
+@* Modal Ficha de Liquidación, Comprobantes Adjuntos, Subida de Factura y Auditoría *@
 @if (LiquidacionSeleccionada != null)
 {
     <div class="modal-overlay" @onclick="() => LiquidacionSeleccionada = null">
-        <div class="modal-content-mobile" @onclick:stopPropagation="true">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
             <div class="modal-handle-bar"></div>
-            <div class="modal-header-lcp">
+            <div class="modal-header-mobile">
                 <div>
-                    <h3 style="font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Auditar Comprobante</h3>
-                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@LiquidacionSeleccionada.NumeroComprobante - $@LiquidacionSeleccionada.ImporteTotal.ToString("N2")</div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">@LiquidacionSeleccionada.NumeroComprobante</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@LiquidacionSeleccionada.ClienteRazonSocial · $@LiquidacionSeleccionada.ImporteTotal.ToString("N2")</div>
                 </div>
-                <button style="background: none; border: none; font-size: 1.2rem; color: #94A3B8; cursor: pointer;" @onclick="() => LiquidacionSeleccionada = null">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <button type="button" class="btn-close-modal" @onclick="() => LiquidacionSeleccionada = null">✕</button>
             </div>
 
             <div class="modal-body-scroll">
-                <p style="font-size: 0.8rem; color: var(--lcp-text-muted); margin-bottom: 12px;">
-                    Como Auditor, valide que las tarifas aplicadas correspondan al servicio realizado o consigne observaciones para rectificación.
-                </p>
-
-                <div class="form-group-lcp">
-                    <label class="form-label-lcp">Resolución de Auditoría</label>
-                    <select class="form-select-lcp" @bind="NuevoEstadoAuditoria">
-                        <option value="@EstadoLiquidacion.Validada">Validar / Aprobar Facturación</option>
-                        <option value="@EstadoLiquidacion.Observada">Observar / Rechazar con Motivo</option>
-                    </select>
+                <div class="info-box-soft" style="margin-bottom: 12px; font-size: 0.76rem; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                    <div>Peso: <strong>$@LiquidacionSeleccionada.SubtotalPeso.ToString("N0")</strong></div>
+                    <div>Volumen: <strong>$@LiquidacionSeleccionada.SubtotalVolumen.ToString("N0")</strong></div>
+                    <div>Distancia: <strong>$@LiquidacionSeleccionada.SubtotalDistancia.ToString("N0")</strong></div>
+                    <div>Depósito/Canon: <strong>$@LiquidacionSeleccionada.SubtotalTiempoDepositoOAlquiler.ToString("N0")</strong></div>
                 </div>
 
-                <div class="form-group-lcp">
-                    <label class="form-label-lcp">Observaciones o Dictamen del Auditor</label>
-                    <textarea rows="3" class="form-textarea-lcp" placeholder="Detalle observaciones si corresponde..." @bind="ObservacionAuditoria"></textarea>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="font-size: 0.84rem; color: var(--lcp-navy);">Comprobantes Respaldatorios (@DocsLiquidacion.Count)</strong>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => MostrarUploadModal = !MostrarUploadModal">
+                        <i class="fa-solid fa-upload"></i>
+                        <span>Adjuntar</span>
+                    </button>
                 </div>
+
+                @if (MostrarUploadModal)
+                {
+                    <div class="info-box-soft" style="margin-bottom: 12px; background: #FEF5E7;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Tipo de Comprobante</label>
+                            <select class="form-select-lcp" @bind="TipoDocFactura">
+                                <option value="Factura">Factura Comercial</option>
+                                <option value="Remito">Remito Firmado de Entrega</option>
+                                <option value="ConstanciaPago">Comprobante de Pago / Transferencia</option>
+                                <option value="CartaDePorte">Carta de Porte</option>
+                            </select>
+                        </div>
+                        <div class="upload-dropzone-lcp" style="margin-bottom: 8px;">
+                            <InputFile OnChange="e => ArchivoFacturaLiq = e.File" accept=".pdf,image/*" />
+                        </div>
+                        <button type="button" class="btn-lcp-primary btn-lcp-sm" style="width: 100%;" @onclick="SubirComprobanteLiquidacion" disabled="@(IsUploading || ArchivoFacturaLiq == null)">
+                            <span>@(IsUploading ? "Subiendo..." : "Subir Comprobante")</span>
+                        </button>
+                    </div>
+                }
+
+                @if (!DocsLiquidacion.Any())
+                {
+                    <div style="background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; padding: 10px; border-radius: 8px; font-size: 0.76rem; margin-bottom: 12px;">
+                        ⚠️ No hay comprobantes adjuntos todavía. Para validar la liquidación debe cargarse la factura o remito.
+                    </div>
+                }
+                else
+                {
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
+                        @foreach (var d in DocsLiquidacion)
+                        {
+                            var docUrl = LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, d.RutaUrl);
+                            <div class="info-box-soft" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #FFFFFF;">
+                                <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                    @if (LcpDomainHelpers.EsImagenArchivo(d.RutaUrl))
+                                    {
+                                        <img src="@docUrl" alt="Comprobante" style="width: 38px; height: 38px; border-radius: 6px; object-fit: cover; border: 1px solid var(--lcp-border);" />
+                                    }
+                                    else
+                                    {
+                                        <i class="fa-solid fa-file-pdf" style="font-size: 1.4rem; color: #B91C1C;"></i>
+                                    }
+                                    <div style="min-width: 0;">
+                                        <div style="font-weight: 800; font-size: 0.76rem; color: var(--lcp-navy);">@LcpDomainHelpers.NombreLegibleDocumento(d.TipoDocumento)</div>
+                                        <div style="font-size: 0.68rem; color: var(--lcp-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@d.NombreArchivo</div>
+                                    </div>
+                                </div>
+                                <a href="@docUrl" target="_blank" class="btn-lcp-outline btn-lcp-sm">Abrir</a>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(LiquidacionSeleccionada.ObservacionAuditoria))
+                {
+                    <div class="info-box-soft" style="font-size: 0.75rem; margin-bottom: 12px;">
+                        <strong>Dictamen previo:</strong> @LiquidacionSeleccionada.ObservacionAuditoria
+                    </div>
+                }
+
+                @if (PuedeAuditar && LiquidacionSeleccionada.Estado == EstadoLiquidacion.PendienteDeAuditoria)
+                {
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Dictamen / Observación de Auditoría</label>
+                        <textarea rows="2" class="form-textarea-lcp" @bind="ObservacionAuditoria"></textarea>
+                    </div>
+                }
             </div>
 
             <div class="modal-footer-lcp">
-                <button class="btn-lcp-outline" @onclick="() => LiquidacionSeleccionada = null">Cancelar</button>
-                <button class="btn-lcp-gold" @onclick="ConfirmarAuditoria">
-                    <i class="fa-solid fa-check"></i>
-                    <span>Registrar Dictamen</span>
-                </button>
+                <button type="button" class="btn-lcp-outline" style="flex: 1;" @onclick="() => LiquidacionSeleccionada = null">Cerrar</button>
+                @if (PuedeAuditar && LiquidacionSeleccionada.Estado == EstadoLiquidacion.PendienteDeAuditoria)
+                {
+                    <button type="button" class="btn-lcp-outline" style="flex: 1; color: #B91C1C; border-color: #EF9A9A;" @onclick="() => ConfirmarAuditoria(EstadoLiquidacion.Observada)">Observar</button>
+                    @if (DocsLiquidacion.Any())
+                    {
+                        <button type="button" class="btn-lcp-success" style="flex: 1;" @onclick="() => ConfirmarAuditoria(EstadoLiquidacion.Validada)">✓ Validar</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn-lcp-outline" style="flex: 1; opacity: 0.5;" disabled title="Requiere factura cargada">🔒 Validar</button>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@* Modal Rechazar Solicitud de Contrato de Dársena *@
+@if (ContratoARechazar != null)
+{
+    <div class="modal-overlay" @onclick="() => ContratoARechazar = null">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: #991B1B;">Rechazar Alquiler @ContratoARechazar.DarsenaCodigo</h3>
+                <button type="button" class="btn-close-modal" @onclick="() => ContratoARechazar = null">✕</button>
+            </div>
+            <div class="modal-body-scroll">
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Motivo del rechazo técnico *</label>
+                    <textarea rows="3" class="form-textarea-lcp" @bind="MotivoRechazoContrato" placeholder="Indique inconsistencias técnicas o sanitarias..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer-lcp">
+                <button type="button" class="btn-lcp-outline" @onclick="() => ContratoARechazar = null">Volver</button>
+                <button type="button" class="btn-lcp-primary" style="background: #B91C1C;" @onclick="ConfirmarRechazoContrato">Confirmar Rechazo</button>
             </div>
         </div>
     </div>
 }
 
 @code {
-    private List<LiquidacionDto> Liquidaciones = new();
-    private bool IsLoading = true;
     private UsuarioDto? CurrentUser;
+    private string? ApiBaseUrl;
+    private List<LiquidacionDto> Liquidaciones = new();
+    private List<ContratoAlquilerDarsenaDto> Contratos = new();
+    private KpisLiquidacionDto? Kpis;
+    private EstadoLiquidacion? FiltroEstado = null;
+    private bool IsLoading = true;
+    private bool IsUploading = false;
+
     private LiquidacionDto? LiquidacionSeleccionada;
-    private EstadoLiquidacion NuevoEstadoAuditoria = EstadoLiquidacion.Validada;
-    private string ObservacionAuditoria = string.Empty;
+    private List<DocumentoAdjuntoDto> DocsLiquidacion = new();
+    private bool MostrarUploadModal = false;
+    private string TipoDocFactura = "Factura";
+    private IBrowserFile? ArchivoFacturaLiq;
+    private string ObservacionAuditoria = "Factura y remito conformados por Auditoría.";
+
+    private ContratoAlquilerDarsenaDto? ContratoARechazar;
+    private string MotivoRechazoContrato = "";
+
+    private bool TieneAcceso => LcpDomainHelpers.PuedeVerFacturacion(CurrentUser?.Rol);
+    private bool PuedeAuditar => LcpDomainHelpers.PuedeAuditarFinanzas(CurrentUser?.Rol);
+
+    private IEnumerable<LiquidacionDto> LiquidacionesFiltradas =>
+        FiltroEstado.HasValue ? Liquidaciones.Where(l => l.Estado == FiltroEstado.Value) : Liquidaciones;
+
+    private IEnumerable<ContratoAlquilerDarsenaDto> SolicitudesDarsenaPendientes =>
+        Contratos.Where(c => c.Estado == EstadoContratoDarsena.PendienteRevision);
+
+    private IEnumerable<ContratoAlquilerDarsenaDto> DarsenasParaHabilitar =>
+        Contratos.Where(c => c.Estado == EstadoContratoDarsena.FacturaCargadaPendienteHabilitacion ||
+            (!string.IsNullOrEmpty(c.ComprobantePagoUrl) && c.Estado != EstadoContratoDarsena.Activo && c.Estado != EstadoContratoDarsena.Rechazado));
 
     protected override async Task OnInitializedAsync()
     {
         CurrentUser = await TokenStorage.GetUserAsync();
-        await Cargar();
+        ApiBaseUrl = await TokenStorage.GetApiBaseUrlAsync();
+        if (TieneAcceso)
+        {
+            await Cargar();
+        }
+        else
+        {
+            IsLoading = false;
+        }
     }
 
     private async Task Cargar()
@@ -158,7 +376,13 @@
         IsLoading = true;
         try
         {
-            Liquidaciones = await ApiClient.GetLiquidacionesAsync();
+            var tLiq = ApiClient.GetLiquidacionesAsync();
+            var tKpi = ApiClient.GetKpisLiquidacionesAsync();
+            var tCont = ApiClient.GetMisContratosAsync();
+            await Task.WhenAll(tLiq, tKpi, tCont);
+            Liquidaciones = tLiq.Result;
+            Kpis = tKpi.Result;
+            Contratos = tCont.Result;
         }
         finally
         {
@@ -166,41 +390,139 @@
         }
     }
 
-    private void AbrirModalAuditoria(LiquidacionDto liq)
+    private async Task AbrirFichaLiquidacion(LiquidacionDto liq)
     {
         LiquidacionSeleccionada = liq;
-        NuevoEstadoAuditoria = EstadoLiquidacion.Validada;
-        ObservacionAuditoria = "Tarifas de pesaje y flete auditadas conforme a tarifario vigente.";
+        MostrarUploadModal = false;
+        ArchivoFacturaLiq = null;
+        ObservacionAuditoria = "Factura y remito conformados por Auditoría.";
+        DocsLiquidacion = await ApiClient.GetDocumentosPorLiquidacionAsync(liq.Id);
+        if (!DocsLiquidacion.Any() && liq.DocumentosRespaldatorios.Any())
+        {
+            DocsLiquidacion = liq.DocumentosRespaldatorios;
+        }
     }
 
-    private async Task ConfirmarAuditoria()
+    private async Task SubirComprobanteLiquidacion()
+    {
+        if (LiquidacionSeleccionada == null || ArchivoFacturaLiq == null) return;
+        IsUploading = true;
+        try
+        {
+            var doc = await ApiClient.SubirDocumentoAsync(ArchivoFacturaLiq, TipoDocFactura, liquidacionId: LiquidacionSeleccionada.Id);
+            if (doc != null)
+            {
+                Notifier.Success($"Comprobante '{doc.NombreArchivo}' cargado con éxito.");
+                ArchivoFacturaLiq = null;
+                MostrarUploadModal = false;
+                DocsLiquidacion = await ApiClient.GetDocumentosPorLiquidacionAsync(LiquidacionSeleccionada.Id);
+                await Cargar();
+            }
+            else
+            {
+                Notifier.Error("No se pudo subir el comprobante.");
+            }
+        }
+        finally
+        {
+            IsUploading = false;
+        }
+    }
+
+    private async Task ConfirmarAuditoria(EstadoLiquidacion estado)
     {
         if (LiquidacionSeleccionada == null) return;
-        var dto = new AuditarLiquidacionDto
+        if (estado == EstadoLiquidacion.Observada && string.IsNullOrWhiteSpace(ObservacionAuditoria))
+        {
+            Notifier.Warning("Indicá el motivo de la observación.");
+            return;
+        }
+
+        var (ok, msg) = await ApiClient.AuditarLiquidacionAsync(new AuditarLiquidacionDto
         {
             LiquidacionId = LiquidacionSeleccionada.Id,
-            NuevoEstado = NuevoEstadoAuditoria,
+            NuevoEstado = estado,
             Observacion = ObservacionAuditoria
-        };
+        });
 
-        var ok = await ApiClient.AuditarLiquidacionAsync(dto);
         if (ok)
         {
-            Notifier.Success($"Comprobante {LiquidacionSeleccionada.NumeroComprobante} marcado como {NuevoEstadoAuditoria}.");
+            Notifier.Success(msg);
             LiquidacionSeleccionada = null;
             await Cargar();
         }
         else
         {
-            Notifier.Error("No se pudo completar la auditoría.");
+            Notifier.Error(msg);
         }
     }
 
-    private string GetLiqBadgeStyle(EstadoLiquidacion estado) => estado switch
+    private async Task HabilitarDarsena(int contratoId)
     {
-        EstadoLiquidacion.Validada => "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;",
-        EstadoLiquidacion.Observada => "background-color: #331111; color: #F87171; border: 1px solid #551D1D;",
-        _ => "background-color: #33220A; color: #FBBF24; border: 1px solid #573C10;"
+        var ok = await ApiClient.HabilitarContratoDarsenaAsync(contratoId);
+        if (ok)
+        {
+            Notifier.Success("Dársena habilitada formalmente para operar.");
+            await Cargar();
+        }
+        else
+        {
+            Notifier.Error("No se pudo habilitar la dársena.");
+        }
+    }
+
+    private async Task AprobarContrato(int contratoId)
+    {
+        var ok = await ApiClient.AprobarContratoDarsenaAsync(contratoId, new AprobarSolicitudDarsenaDto { ObservacionAuditor = "Viabilidad técnica aprobada." });
+        if (ok)
+        {
+            Notifier.Success("Solicitud aprobada técnicamente. Se habilitó la carga de factura al cliente.");
+            await Cargar();
+        }
+        else
+        {
+            Notifier.Error("No se pudo aprobar la solicitud.");
+        }
+    }
+
+    private void AbrirRechazoContrato(ContratoAlquilerDarsenaDto contrato)
+    {
+        ContratoARechazar = contrato;
+        MotivoRechazoContrato = "";
+    }
+
+    private async Task ConfirmarRechazoContrato()
+    {
+        if (ContratoARechazar == null || string.IsNullOrWhiteSpace(MotivoRechazoContrato))
+        {
+            Notifier.Warning("Indicá el motivo del rechazo.");
+            return;
+        }
+
+        var ok = await ApiClient.RechazarContratoDarsenaAsync(ContratoARechazar.Id, new RechazarSolicitudDarsenaDto { Motivo = MotivoRechazoContrato });
+        if (ok)
+        {
+            Notifier.Warning("Solicitud de alquiler rechazada.");
+            ContratoARechazar = null;
+            await Cargar();
+        }
+        else
+        {
+            Notifier.Error("No se pudo rechazar la solicitud.");
+        }
+    }
+
+    private static string GetLiqColor(EstadoLiquidacion estado) => estado switch
+    {
+        EstadoLiquidacion.Validada => "#2B7A4B",
+        EstadoLiquidacion.Observada => "#B91C1C",
+        _ => "#C2821E"
+    };
+
+    private static string GetLiqBadgeClass(EstadoLiquidacion estado) => estado switch
+    {
+        EstadoLiquidacion.Validada => "bg-completada",
+        EstadoLiquidacion.Observada => "bg-cancelada",
+        _ => "bg-pendiente"
     };
 }
-

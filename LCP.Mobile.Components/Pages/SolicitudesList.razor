@@ -1,178 +1,148 @@
 @page "/solicitudes"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject NavigationManager Nav
 
+@* LISTADO DE SOLICITUDES DE OPERACIÓN:
+   Visible para Operador, Cliente, Administrador y Conductor (filtrado RBAC en backend).
+   El botón '+ Nueva' se muestra exclusivamente al rol Cliente, igual que en LCP.Web. *@
 <div style="display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px;">
-    <!-- Top Action & Search -->
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Operaciones y Cargas</h2>
-            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Seguimiento de Arribos y Despachos</div>
-        </div>
-        <a href="/solicitudes/nueva" class="btn-lcp-gold btn-lcp-sm" style="padding: 7px 12px; text-decoration: none;">
-            <i class="fa-solid fa-plus"></i>
-            <span>Nueva</span>
-        </a>
-    </div>
-
-    <!-- Search Input -->
-    <div style="position: relative;">
-        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 13px; color: #94A3B8; font-size: 0.85rem;"></i>
-        <input type="text" @bind="SearchTerm" @bind:event="oninput" placeholder="Buscar por código, carga o cliente..." class="form-input-lcp" style="padding-left: 38px; padding-top: 10px; padding-bottom: 10px; font-size: 0.88rem;" />
-        @if (!string.IsNullOrWhiteSpace(SearchTerm))
-        {
-            <button @onclick="() => SearchTerm = string.Empty" style="position: absolute; right: 12px; top: 10px; background: none; border: none; color: #94A3B8; cursor: pointer;">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        }
-    </div>
-
-    <!-- Status Tabs (Horizontal Scroll) -->
-    <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none;">
-        @foreach (var tab in TabOptions)
-        {
-            <button class="btn-lcp-outline btn-lcp-sm"
-                    style="@(ActiveTab == tab ? "background-color: var(--lcp-teal); color: white; border-color: var(--lcp-teal);" : "background-color: #182330; color: #94A3B8; border-color: var(--lcp-border);") font-size: 0.75rem; white-space: nowrap; border-radius: 20px; padding: 5px 12px;"
-                    @onclick="() => ActiveTab = tab">
-                @tab
-            </button>
-        }
-    </div>
-
-    <!-- Loading State -->
-    @if (IsLoading)
+    @if (!TieneAcceso)
     {
-        <div style="text-align: center; padding: 30px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.5rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.82rem;">Cargando operaciones...</div>
-        </div>
-    }
-    else if (!FilteredSolicitudes.Any())
-    {
-        <div class="card-lcp" style="text-align: center; padding: 36px 16px;">
-            <i class="fa-solid fa-inbox" style="font-size: 2.2rem; color: #CBD5E1; margin-bottom: 8px;"></i>
-            <div style="font-weight: 700; color: var(--lcp-navy); font-size: 0.95rem;">No se encontraron solicitudes</div>
-            <p style="font-size: 0.78rem; color: var(--lcp-text-muted); margin-top: 4px;">Prueba cambiando el filtro o registra una nueva operación.</p>
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Módulo no habilitado para Auditoría</div>
         </div>
     }
     else
     {
-        <!-- List of Cards -->
-        @foreach (var sol in FilteredSolicitudes)
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Solicitudes de Operación</h2>
+                <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Seguimiento de arribos y despachos</div>
+            </div>
+            @if (LcpDomainHelpers.PuedeCrearSolicitud(CurrentUser?.Rol))
+            {
+                <a href="/solicitudes/nueva" class="btn-lcp-gold btn-lcp-sm">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Nueva</span>
+                </a>
+            }
+        </div>
+
+        <div style="position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 13px; top: 13px; color: var(--lcp-text-muted); font-size: 0.85rem;"></i>
+            <input type="text" @bind="SearchTerm" @bind:event="oninput" placeholder="Buscar por código, carga o cliente..." class="form-input-lcp" style="padding-left: 36px; font-size: 0.86rem;" />
+        </div>
+
+        <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+            @foreach (var tab in TabOptions)
+            {
+                <button type="button"
+                        class="badge-pill @(ActiveTab == tab ? "active-chip" : "inactive-chip")"
+                        style="cursor: pointer; border-radius: 20px; padding: 6px 12px;"
+                        @onclick="() => ActiveTab = tab">
+                    @tab
+                </button>
+            }
+        </div>
+
+        @if (IsLoading)
         {
-            <div class="card-lcp" style="padding: 14px; cursor: pointer;" @onclick="() => VerDetalle(sol.Id)">
-                <div class="card-header-clean" style="margin-bottom: 8px; padding-bottom: 8px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-weight: 800; font-size: 0.85rem; color: var(--lcp-navy);">@sol.CodigoSolicitud</span>
-                        <span class="badge-pill" style="@(sol.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;" : "background-color: #11283B; color: #60A5FA; border: 1px solid #1E4666;") font-size: 0.65rem;">
-                            @(sol.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "📥 Arribo" : "📤 Despacho")
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando solicitudes...</div>
+            </div>
+        }
+        else if (!FilteredSolicitudes.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 32px 16px;">
+                <i class="fa-solid fa-inbox" style="font-size: 2rem; color: var(--lcp-text-muted); margin-bottom: 8px;"></i>
+                <div style="font-weight: 800; color: var(--lcp-navy);">No se encontraron solicitudes</div>
+                <p style="font-size: 0.78rem; color: var(--lcp-text-muted); margin: 4px 0 0;">Cambiá el filtro o creá una nueva solicitud si sos empresa cliente.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var sol in FilteredSolicitudes)
+            {
+                <div class="card-lcp" style="padding: 14px; margin-bottom: 0; cursor: pointer; border-left: 4px solid var(--lcp-teal);" @onclick='() => Nav.NavigateTo($"/solicitudes/{sol.Id}")'>
+                    <div class="card-header-clean">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy);">@sol.CodigoSolicitud</span>
+                            <span class="badge-pill @(sol.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "bg-completada" : "bg-programada")" style="font-size: 0.66rem;">
+                                @(sol.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "📥 Arribo" : "📤 Despacho")
+                            </span>
+                        </div>
+                        <span class="badge-pill @GetStatusClass(sol.Estado)" style="font-size: 0.68rem;">
+                            @sol.EstadoNombre
                         </span>
                     </div>
-                    <span class="badge-pill @GetStatusClass(sol.Estado)">
-                        @sol.Estado.ToString()
-                    </span>
-                </div>
 
-                <div style="font-size: 0.88rem; font-weight: 700; color: #FFFFFF; margin-bottom: 4px;">
-                    @sol.DescripcionMercaderia
-                </div>
+                    <div style="font-size: 0.9rem; font-weight: 800; color: var(--lcp-navy); margin-bottom: 4px;">
+                        @sol.DescripcionMercaderia
+                    </div>
+                    <div style="font-size: 0.76rem; color: var(--lcp-text-muted); margin-bottom: 8px;">
+                        <i class="fa-solid fa-building" style="margin-right: 4px;"></i> @sol.ClienteRazonSocial
+                    </div>
 
-                <div style="font-size: 0.76rem; color: var(--lcp-text-muted); margin-bottom: 8px;">
-                    <i class="fa-solid fa-building" style="margin-right: 4px; color: #94A3B8;"></i>@sol.ClienteRazonSocial
-                </div>
+                    <div class="info-box-soft" style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.72rem; margin-bottom: 8px;">
+                        <span><i class="fa-solid fa-location-dot" style="color: var(--lcp-gold);"></i> @sol.CiudadOrigen → @sol.CiudadDestino</span>
+                        <span><i class="fa-solid fa-warehouse" style="color: var(--lcp-teal);"></i> @sol.DarsenaCodigo</span>
+                        <span><i class="fa-solid fa-truck"></i> @sol.ModalidadNombre</span>
+                    </div>
 
-                <!-- Route & Dársena Badges -->
-                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; font-size: 0.72rem;">
-                    <div style="background-color: #182330; border: 1px solid var(--lcp-border); padding: 3px 8px; border-radius: 6px; color: #FFFFFF;">
-                        <i class="fa-solid fa-location-dot" style="color: var(--lcp-gold);"></i> @sol.CiudadOrigen <i class="fa-solid fa-arrow-right" style="font-size: 8px;"></i> @sol.CiudadDestino
-                    </div>
-                    <div style="background-color: #182330; border: 1px solid var(--lcp-border); padding: 3px 8px; border-radius: 6px; color: #FFFFFF;">
-                        <i class="fa-solid fa-warehouse" style="color: #38BDF8;"></i> @sol.DarsenaCodigo
-                    </div>
-                    <div style="background-color: #182330; border: 1px solid var(--lcp-border); padding: 3px 8px; border-radius: 6px; color: #FFFFFF;">
-                        <i class="fa-solid fa-truck"></i> @(sol.ModalidadTransporte == ModalidadTransporte.FlotaLCP ? "Flota LCP" : "Chofer Propio")
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--lcp-text-muted);">
+                        <span>@sol.PesoTotalKg.ToString("N0") kg · @sol.VolumenTotalM3.ToString("N1") m³</span>
+                        <span>Turno: @sol.FechaHoraTurnoProgramado.ToString("dd/MM HH:mm") <i class="fa-solid fa-chevron-right" style="margin-left: 4px;"></i></span>
                     </div>
                 </div>
-
-                <!-- Footer with Weight, Volume, Time and Arrow -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--lcp-border); padding-top: 8px; font-size: 0.72rem; color: #94A3B8;">
-                    <div>
-                        <span><strong>@sol.PesoTotalKg.ToString("N0")</strong> kg</span> • 
-                        <span><strong>@sol.VolumenTotalM3</strong> m³</span>
-                    </div>
-                    <div style="color: var(--lcp-teal); font-weight: 700; display: flex; align-items: center; gap: 4px;">
-                        <span>Ver solicitud</span>
-                        <i class="fa-solid fa-chevron-right" style="font-size: 9px;"></i>
-                    </div>
-                </div>
-            </div>
+            }
         }
     }
 </div>
 
 @code {
     private List<SolicitudOperacionDto> Solicitudes = new();
-    private string SearchTerm = string.Empty;
+    private UsuarioDto? CurrentUser;
+    private string SearchTerm = "";
     private string ActiveTab = "Todas";
-    private readonly string[] TabOptions = new[] { "Todas", "Pendientes", "Programadas", "En Curso", "Completadas" };
     private bool IsLoading = true;
+
+    private readonly string[] TabOptions = ["Todas", "Pendiente", "Programada", "EnCurso", "Completada", "Cancelada"];
+
+    private bool TieneAcceso => LcpDomainHelpers.PuedeVerSolicitudes(CurrentUser?.Rol);
+
+    private IEnumerable<SolicitudOperacionDto> FilteredSolicitudes => Solicitudes.Where(s =>
+        (ActiveTab == "Todas" || s.Estado.ToString().Equals(ActiveTab, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrWhiteSpace(SearchTerm)
+            || s.CodigoSolicitud.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)
+            || s.DescripcionMercaderia.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)
+            || s.ClienteRazonSocial.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)));
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarDatos();
-    }
-
-    private async Task CargarDatos()
-    {
-        IsLoading = true;
-        try
+        CurrentUser = await TokenStorage.GetUserAsync();
+        if (TieneAcceso)
         {
-            Solicitudes = await ApiClient.GetSolicitudesAsync();
+            IsLoading = true;
+            try
+            {
+                Solicitudes = await ApiClient.GetSolicitudesAsync();
+            }
+            finally
+            {
+                IsLoading = false;
+            }
         }
-        finally
+        else
         {
             IsLoading = false;
         }
     }
 
-    private IEnumerable<SolicitudOperacionDto> FilteredSolicitudes
-    {
-        get
-        {
-            var res = Solicitudes.AsEnumerable();
-
-            if (ActiveTab == "Pendientes")
-                res = res.Where(s => s.Estado == EstadoSolicitud.Pendiente);
-            else if (ActiveTab == "Programadas")
-                res = res.Where(s => s.Estado == EstadoSolicitud.Programada);
-            else if (ActiveTab == "En Curso")
-                res = res.Where(s => s.Estado == EstadoSolicitud.EnCurso);
-            else if (ActiveTab == "Completadas")
-                res = res.Where(s => s.Estado == EstadoSolicitud.Completada);
-
-            if (!string.IsNullOrWhiteSpace(SearchTerm))
-            {
-                var term = SearchTerm.Trim().ToLowerInvariant();
-                res = res.Where(s =>
-                    s.CodigoSolicitud.ToLowerInvariant().Contains(term) ||
-                    s.DescripcionMercaderia.ToLowerInvariant().Contains(term) ||
-                    s.ClienteRazonSocial.ToLowerInvariant().Contains(term) ||
-                    (s.CiudadOrigen != null && s.CiudadOrigen.ToLowerInvariant().Contains(term)) ||
-                    (s.CiudadDestino != null && s.CiudadDestino.ToLowerInvariant().Contains(term))
-                );
-            }
-
-            return res;
-        }
-    }
-
-    private void VerDetalle(int id)
-    {
-        Nav.NavigateTo($"/solicitudes/{id}");
-    }
-
-    private string GetStatusClass(EstadoSolicitud estado) => estado switch
+    private static string GetStatusClass(EstadoSolicitud estado) => estado switch
     {
         EstadoSolicitud.Pendiente => "bg-pendiente",
         EstadoSolicitud.Programada => "bg-programada",
@@ -182,4 +152,3 @@
         _ => "bg-pendiente"
     };
 }
-

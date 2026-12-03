@@ -1,57 +1,61 @@
 @page "/login"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
-@inject ITokenStorage TokenStorage
 @inject NavigationManager Nav
 @inject UiNotificationService Notifier
 
-<div style="padding: 16px 4px; display: flex; flex-direction: column; justify-content: center; min-height: 85vh;">
-    <!-- Logo & Welcome -->
+@* PANTALLA DE LOGIN MÓVIL (COLORIMETRÍA CLARA MVC):
+   Sin botones de acceso rápido demo y sin botón de volver a intro,
+   manteniendo una experiencia limpia de autenticación en producción. *@
+<div class="mobile-login-container">
     <div style="text-align: center; margin-bottom: 24px;">
-        <div style="display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; margin: 0 auto 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.96); border: 2px solid #C2821E; box-shadow: 0 8px 22px rgba(194, 130, 30, 0.32);">
-            <img src="_content/LCP.Mobile.Components/images/logo-lcp.png" alt="Logo LCP" style="width: 96px; height: auto; display: block;" />
+        <div style="width: 110px; height: 110px; margin: 0 auto 12px; background-color: #FAF8F5; border: 1px solid #DDD7CD; border-radius: 22px; display: flex; align-items: center; justify-content: center; padding: 12px; box-shadow: 0 8px 20px rgba(22, 46, 59, 0.12);">
+            <img src="_content/LCP.Mobile.Components/images/logo-lcp.png" alt="Logo LCP" style="width: 100%; height: 100%; object-fit: contain;" />
         </div>
-        <h2 style="font-size: 1.45rem; font-weight: 900; color: #FFFFFF; margin-bottom: 4px;">Logística Centro País</h2>
-        <p style="font-size: 0.85rem; color: #94A3B8;">Acceso Unificado al Hub Logístico Pampeano</p>
+        <h1 style="font-size: 1.4rem; font-weight: 900; color: var(--lcp-navy); margin: 0 0 4px;">
+            Logística Centro País
+        </h1>
+        <p style="font-size: 0.8rem; color: var(--lcp-text-muted); margin: 0;">
+            Portal Operativo Móvil · Santa Rosa, La Pampa
+        </p>
     </div>
 
-    <!-- Login Card -->
-    <div class="card-lcp" style="padding: 22px;">
-        <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
+    <div class="card-lcp" style="padding: 22px 18px; border-top: 4px solid var(--lcp-gold); box-shadow: var(--shadow-md);">
+        <h2 style="font-size: 1.05rem; font-weight: 800; color: var(--lcp-navy); margin: 0 0 4px;">
+            Iniciar Sesión
+        </h2>
+        <p style="font-size: 0.76rem; color: var(--lcp-text-muted); margin: 0 0 18px;">
+            Ingresá con tus credenciales corporativas registradas en LCP.
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <div style="background-color: #FFEBEE; border: 1px solid #EF9A9A; color: #991B1B; border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; font-weight: 600; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px;">
+                <i class="fa-solid fa-circle-exclamation" style="margin-top: 2px;"></i>
+                <span>@ErrorMessage</span>
+            </div>
+        }
+
+        <EditForm Model="@LoginModel" OnValidSubmit="HandleLogin">
             <DataAnnotationsValidator />
 
             <div class="form-group-lcp">
                 <label class="form-label-lcp">Correo Electrónico</label>
-                <div style="position: relative;">
-                    <i class="fa-solid fa-envelope" style="position: absolute; left: 14px; top: 15px; color: #94A3B8;"></i>
-                    <InputText @bind-Value="loginModel.Email" class="form-input-lcp" style="padding-left: 40px;" placeholder="usuario@lcp.com" />
-                </div>
+                <InputText class="form-input-lcp" type="email" placeholder="usuario@empresa.com" @bind-Value="LoginModel.Email" />
+                <ValidationMessage For="@(() => LoginModel.Email)" style="color: #B91C1C; font-size: 0.74rem; margin-top: 4px;" />
             </div>
 
             <div class="form-group-lcp">
                 <label class="form-label-lcp">Contraseña</label>
-                <div style="position: relative;">
-                    <i class="fa-solid fa-lock" style="position: absolute; left: 14px; top: 15px; color: #94A3B8;"></i>
-                    <input type="@(ShowPassword ? "text" : "password")" @bind="loginModel.Password" class="form-input-lcp" style="padding-left: 40px; padding-right: 40px;" placeholder="••••••••" />
-                    <button type="button" @onclick="() => ShowPassword = !ShowPassword" style="position: absolute; right: 12px; top: 13px; background: none; border: none; color: #94A3B8; cursor: pointer;">
-                        <i class="fa-solid @(ShowPassword ? "fa-eye-slash" : "fa-eye")"></i>
-                    </button>
-                </div>
+                <InputText class="form-input-lcp" type="password" placeholder="••••••••" @bind-Value="LoginModel.Password" />
+                <ValidationMessage For="@(() => LoginModel.Password)" style="color: #B91C1C; font-size: 0.74rem; margin-top: 4px;" />
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 0.82rem;">
-                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #CBD5E1;">
-                    <input type="checkbox" @bind="loginModel.Recordarme" style="accent-color: var(--lcp-gold);" />
-                    <span>Recordar sesión</span>
-                </label>
-                <span style="color: var(--lcp-gold); font-weight: 600;">¿Olvidó su clave?</span>
-            </div>
-
-            <button type="submit" class="btn-lcp-primary" disabled="@IsLoading">
-                @if (IsLoading)
+            <button type="submit" class="btn-lcp-primary" style="margin-top: 8px;" disabled="@IsSubmitting">
+                @if (IsSubmitting)
                 {
                     <i class="fa-solid fa-circle-notch fa-spin"></i>
-                    <span>Iniciando sesión...</span>
+                    <span>Validando credenciales...</span>
                 }
                 else
                 {
@@ -62,62 +66,50 @@
         </EditForm>
     </div>
 
-    <div style="text-align: center; margin-top: 14px;">
-        <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick='() => Nav.NavigateTo("/")' style="border-radius: 20px; font-size: 0.78rem; color: #CBD5E1; border-color: #2A3B4E;">
-            <i class="fa-solid fa-rotate-left"></i>
-            <span>Ver Introducción y Mapa LCP</span>
-        </button>
+    <div style="text-align: center; margin-top: 16px; font-size: 0.72rem; color: var(--lcp-text-muted);">
+        Conectado a servidor productivo LCP · Calle San Martín 245
     </div>
 </div>
 
 @code {
-    private LoginRequestDto loginModel = new()
-    {
-        Email = "",
-        Password = ""
-    };
-
-    private bool ShowPassword = false;
-    private bool IsLoading = false;
-
-    protected override async Task OnInitializedAsync()
-    {
-        if (await TokenStorage.IsAuthenticatedAsync())
-        {
-            Nav.NavigateTo("/home");
-        }
-    }
+    private LoginRequestDto LoginModel = new();
+    private bool IsSubmitting = false;
+    private string? ErrorMessage;
 
     private async Task HandleLogin()
     {
-        if (string.IsNullOrWhiteSpace(loginModel.Email) || string.IsNullOrWhiteSpace(loginModel.Password))
-        {
-            Notifier.Warning("Por favor ingrese correo y contraseña");
-            return;
-        }
+        ErrorMessage = null;
+        IsSubmitting = true;
 
-        IsLoading = true;
         try
         {
-            var res = await ApiClient.LoginAsync(loginModel);
-            if (res.Exitoso)
+            var result = await ApiClient.LoginAsync(LoginModel);
+            if (result.Exitoso && result.Usuario != null)
             {
-                Notifier.Success($"Bienvenido/a {res.Usuario?.NombreCompleto}");
-                Nav.NavigateTo("/home");
+                Notifier.Success($"Bienvenido/a, {result.Usuario.NombreCompleto}");
+                if (result.Usuario.Rol == RolUsuario.Conductor)
+                {
+                    Nav.NavigateTo("/hoja-de-ruta", replace: true);
+                }
+                else
+                {
+                    Nav.NavigateTo("/home", replace: true);
+                }
             }
             else
             {
-                Notifier.Error(res.Mensaje ?? "Error al autenticar");
+                ErrorMessage = string.IsNullOrWhiteSpace(result.Mensaje)
+                    ? "Credenciales inválidas o cuenta pendiente de verificación."
+                    : result.Mensaje;
             }
         }
         catch (Exception ex)
         {
-            Notifier.Error($"Error: {ex.Message}");
+            ErrorMessage = $"Error de conexión: {ex.Message}";
         }
         finally
         {
-            IsLoading = false;
+            IsSubmitting = false;
         }
     }
 }
-
