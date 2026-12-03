@@ -6,146 +6,118 @@
 @inject UiNotificationService Notifier
 
 <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px;">
-    <!-- Profile Card -->
+    @* Tarjeta principal del usuario autenticado *@
     <div class="card-lcp" style="text-align: center; padding: 22px 16px; border-top: 4px solid var(--lcp-gold);">
-        <div style="width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, var(--lcp-teal) 0%, var(--lcp-navy) 100%); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; margin: 0 auto 10px; box-shadow: 0 4px 14px rgba(40, 83, 107, 0.3);">
-            @(CurrentUser?.Nombre.Substring(0, 1) ?? "U")@(CurrentUser?.Apellido?.Substring(0, 1) ?? "")
+        <div style="width: 70px; height: 70px; border-radius: 50%; background: linear-gradient(135deg, var(--lcp-teal) 0%, var(--lcp-navy) 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; font-weight: 800; margin: 0 auto 10px; box-shadow: 0 4px 14px rgba(40, 83, 107, 0.28);">
+            @Iniciales
         </div>
 
-        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--lcp-navy); margin-bottom: 2px;">
-            @(CurrentUser?.NombreCompleto ?? "Usuario")
+        <h3 style="font-size: 1.18rem; font-weight: 800; color: var(--lcp-navy); margin: 0 0 2px;">
+            @(CurrentUser?.NombreCompleto ?? "Usuario LCP")
         </h3>
-        <div style="font-size: 0.8rem; color: var(--lcp-text-muted); margin-bottom: 8px;">
-            @(CurrentUser?.Email ?? "usuario@lcp.com")
+        <div style="font-size: 0.8rem; color: var(--lcp-text-muted); margin-bottom: 10px;">
+            @(CurrentUser?.Email ?? "-")
         </div>
 
-        <span class="badge-pill @GetRoleBadgeClass(CurrentUser?.Rol ?? RolUsuario.Operador)" style="font-size: 0.72rem;">
+        <span class="badge-pill @GetRoleBadgeClass(CurrentUser?.Rol ?? RolUsuario.Operador)">
             @CurrentUser?.Rol.ToString()
         </span>
 
         @if (!string.IsNullOrWhiteSpace(CurrentUser?.EmpresaRazonSocial))
         {
-            <div style="font-size: 0.75rem; color: var(--lcp-teal); font-weight: 600; margin-top: 8px;">
-                <i class="fa-solid fa-building"></i> @CurrentUser.EmpresaRazonSocial
+            <div style="font-size: 0.78rem; color: var(--lcp-teal); font-weight: 700; margin-top: 10px;">
+                <i class="fa-solid fa-building" style="margin-right: 4px;"></i> @CurrentUser.EmpresaRazonSocial
             </div>
         }
     </div>
 
-    <!-- HR & Contact Details -->
+    @* Legajo real de la cuenta desde LCP.Api *@
     <div class="card-lcp" style="padding: 16px;">
-        <div class="card-header-clean" style="margin-bottom: 10px;">
-            <span style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">
+        <div class="card-header-clean">
+            <span style="font-weight: 800; font-size: 0.86rem; color: var(--lcp-navy);">
                 <i class="fa-solid fa-id-card" style="color: var(--lcp-teal); margin-right: 6px;"></i>
                 Legajo y Contacto
             </span>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem;">
-            <div style="display: flex; justify-content: space-between;">
-                <span style="color: #64748B;">DNI / Identificación:</span>
-                <strong>@(CurrentUser?.Dni ?? "34.567.890")</strong>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem;">
+            <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span style="color: var(--lcp-text-muted);">DNI / CUIL:</span>
+                <strong>@(string.IsNullOrWhiteSpace(CurrentUser?.Dni) ? "No registrado" : CurrentUser.Dni)</strong>
             </div>
-            <div style="display: flex; justify-content: space-between;">
-                <span style="color: #64748B;">Teléfono de contacto:</span>
-                <strong>@(CurrentUser?.Telefono ?? "2954-412233")</strong>
+            <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span style="color: var(--lcp-text-muted);">Teléfono:</span>
+                <strong>@(string.IsNullOrWhiteSpace(CurrentUser?.Telefono) ? "No registrado" : CurrentUser.Telefono)</strong>
             </div>
-            <div style="display: flex; justify-content: space-between;">
-                <span style="color: #64748B;">Localidad / Provincia:</span>
-                <strong>Santa Rosa, La Pampa</strong>
+            @if (!string.IsNullOrWhiteSpace(CurrentUser?.PuestoCargo))
+            {
+                <div style="display: flex; justify-content: space-between; gap: 8px;">
+                    <span style="color: var(--lcp-text-muted);">Cargo / Puesto:</span>
+                    <strong>@CurrentUser.PuestoCargo</strong>
+                </div>
+            }
+            <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span style="color: var(--lcp-text-muted);">Radicación:</span>
+                <strong>@($"{CurrentUser?.Localidad ?? "Santa Rosa"}, {CurrentUser?.Provincia ?? "La Pampa"}")</strong>
             </div>
-            <div style="display: flex; justify-content: space-between;">
-                <span style="color: #64748B;">Estado de cuenta:</span>
-                <strong style="color: #10B981;"><i class="fa-solid fa-circle-check"></i> Activo & Verificado</strong>
+            <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span style="color: var(--lcp-text-muted);">Estado:</span>
+                <strong style="color: var(--lcp-success);">
+                    <i class="fa-solid fa-circle-check"></i> @(CurrentUser?.Activo == true ? "Activo" : "Inactivo")
+                </strong>
             </div>
         </div>
     </div>
 
-    <!-- Backend API Server Configuration -->
+    @* Cambio de contraseña *@
     <div class="card-lcp" style="padding: 16px;">
-        <div class="card-header-clean" style="margin-bottom: 10px;">
-            <span style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">
-                <i class="fa-solid fa-server" style="color: var(--lcp-gold); margin-right: 6px;"></i>
-                Configuración del Servidor API
+        <div class="card-header-clean">
+            <span style="font-weight: 800; font-size: 0.86rem; color: var(--lcp-navy);">
+                <i class="fa-solid fa-key" style="color: var(--lcp-gold); margin-right: 6px;"></i>
+                Seguridad de Acceso
             </span>
         </div>
 
-        <p style="font-size: 0.75rem; color: var(--lcp-text-muted); margin-bottom: 10px;">
-            Dirección del backend API (.NET Web API). Por defecto apunta al servidor productivo en MonsterASP.
-        </p>
+        <EditForm Model="@PassModel" OnValidSubmit="CambiarContrasena">
+            <DataAnnotationsValidator />
+            <div class="form-group-lcp">
+                <label class="form-label-lcp">Contraseña Actual</label>
+                <InputText type="password" class="form-input-lcp" @bind-Value="PassModel.PasswordActual" />
+            </div>
+            <div class="form-group-lcp">
+                <label class="form-label-lcp">Nueva Contraseña</label>
+                <InputText type="password" class="form-input-lcp" @bind-Value="PassModel.PasswordNuevo" />
+            </div>
+            <div class="form-group-lcp">
+                <label class="form-label-lcp">Confirmar Nueva Contraseña</label>
+                <InputText type="password" class="form-input-lcp" @bind-Value="PassModel.ConfirmarPassword" />
+            </div>
+            <button type="submit" class="btn-lcp-outline btn-lcp-sm" style="width: 100%;" disabled="@IsChangingPass">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>@(IsChangingPass ? "Actualizando..." : "Actualizar Contraseña")</span>
+            </button>
+        </EditForm>
+    </div>
 
+    @* Configuración API *@
+    <div class="card-lcp" style="padding: 16px;">
+        <div class="card-header-clean">
+            <span style="font-weight: 800; font-size: 0.86rem; color: var(--lcp-navy);">
+                <i class="fa-solid fa-server" style="color: var(--lcp-teal); margin-right: 6px;"></i>
+                Servidor API Central
+            </span>
+        </div>
         <div class="form-group-lcp">
             <input type="text" class="form-input-lcp" @bind="ApiUrlInput" placeholder="https://logisticacentropais.runasp.net" />
         </div>
-
-        <button class="btn-lcp-outline btn-lcp-sm" style="width: 100%; font-size: 0.78rem;" @onclick="GuardarApiUrl">
+        <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%;" @onclick="GuardarApiUrl">
             <i class="fa-solid fa-floppy-disk"></i>
-            <span>Guardar Dirección de Servidor</span>
+            <span>Guardar URL de Servidor</span>
         </button>
     </div>
 
-    @if (CurrentUser?.Rol == RolUsuario.Administrador)
-    {
-        <!-- Accesos de Administrador -->
-        <div class="card-lcp" style="padding: 16px; border-left: 4px solid #EF4444;">
-            <div class="card-header-clean" style="margin-bottom: 10px;">
-                <span style="font-weight: 700; font-size: 0.85rem; color: #DC2626;">
-                    <i class="fa-solid fa-shield-halved" style="margin-right: 6px;"></i>
-                    Funciones de Administrador
-                </span>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-                <a href="/admin/usuarios" class="btn-lcp-outline btn-lcp-sm" style="justify-content: flex-start; text-decoration: none;">
-                    <i class="fa-solid fa-users" style="color: #EF4444;"></i>
-                    <span>Gestión de Usuarios y Personal LCP</span>
-                </a>
-                <a href="/admin/conductores" class="btn-lcp-outline btn-lcp-sm" style="justify-content: flex-start; text-decoration: none;">
-                    <i class="fa-solid fa-truck" style="color: #10B981;"></i>
-                    <span>Gestión de Choferes y Flota Oficial</span>
-                </a>
-                <a href="/admin/aprobaciones" class="btn-lcp-outline btn-lcp-sm" style="justify-content: flex-start; text-decoration: none;">
-                    <i class="fa-solid fa-clipboard-check" style="color: #F59E0B;"></i>
-                    <span>Aprobaciones de Clientes y Choferes</span>
-                </a>
-                <a href="/admin/tarifas" class="btn-lcp-outline btn-lcp-sm" style="justify-content: flex-start; text-decoration: none;">
-                    <i class="fa-solid fa-tags" style="color: #0284C7;"></i>
-                    <span>Configuración de Tarifas y Cánones</span>
-                </a>
-            </div>
-        </div>
-    }
-
-    <!-- Switch Persona (Quick Demo) -->
-    <div class="card-lcp" style="padding: 16px;">
-        <div class="card-header-clean" style="margin-bottom: 10px;">
-            <span style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">
-                <i class="fa-solid fa-arrows-split-up-and-left" style="color: #6366F1; margin-right: 6px;"></i>
-                Cambio Rápido de Perfil
-            </span>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;">
-            <button class="btn-lcp-outline btn-lcp-sm" style="font-size: 0.72rem; justify-content: flex-start;" @onclick='() => CambiarUsuario("operador@lcp.com", "Operador123!")'>
-                <i class="fa-solid fa-people-carry-box" style="color: #C2821E;"></i>
-                <span>Operador</span>
-            </button>
-            <button class="btn-lcp-outline btn-lcp-sm" style="font-size: 0.72rem; justify-content: flex-start;" @onclick='() => CambiarUsuario("auditor@lcp.com", "Auditor123!")'>
-                <i class="fa-solid fa-clipboard-check" style="color: #8B5CF6;"></i>
-                <span>Auditor</span>
-            </button>
-            <button class="btn-lcp-outline btn-lcp-sm" style="font-size: 0.72rem; justify-content: flex-start;" @onclick='() => CambiarUsuario("conductor@flota.com", "Chofer123!")'>
-                <i class="fa-solid fa-truck" style="color: #10B981;"></i>
-                <span>Conductor</span>
-            </button>
-            <button class="btn-lcp-outline btn-lcp-sm" style="font-size: 0.72rem; justify-content: flex-start;" @onclick='() => CambiarUsuario("admin@lcp.com", "Admin123!")'>
-                <i class="fa-solid fa-shield-halved" style="color: #EF4444;"></i>
-                <span>Administrador</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- Logout Button -->
-    <button class="btn-lcp-outline" style="border-color: #FECACA; color: #DC2626;" @onclick="CerrarSesion">
+    @* Botón explícito de cierre de sesión *@
+    <button type="button" class="btn-lcp-outline" style="border-color: #EF9A9A; background-color: #FFEBEE; color: #B91C1C;" @onclick="CerrarSesion">
         <i class="fa-solid fa-right-from-bracket"></i>
         <span>Cerrar Sesión</span>
     </button>
@@ -154,42 +126,62 @@
 @code {
     private UsuarioDto? CurrentUser;
     private string ApiUrlInput = "https://logisticacentropais.runasp.net";
+    private CambiarPasswordDto PassModel = new();
+    private bool IsChangingPass = false;
+
+    private string Iniciales
+    {
+        get
+        {
+            if (CurrentUser == null || string.IsNullOrWhiteSpace(CurrentUser.Nombre)) return "U";
+            var n = CurrentUser.Nombre.Trim()[0];
+            var a = !string.IsNullOrWhiteSpace(CurrentUser.Apellido) ? CurrentUser.Apellido.Trim()[0].ToString() : "";
+            return $"{n}{a}".ToUpperInvariant();
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        CurrentUser = await TokenStorage.GetUserAsync();
+        CurrentUser = await ApiClient.GetCurrentProfileAsync();
         ApiUrlInput = await TokenStorage.GetApiBaseUrlAsync();
+    }
+
+    private async Task CambiarContrasena()
+    {
+        IsChangingPass = true;
+        try
+        {
+            var ok = await ApiClient.CambiarPasswordAsync(PassModel);
+            if (ok)
+            {
+                Notifier.Success("Contraseña actualizada correctamente.");
+                PassModel = new();
+            }
+            else
+            {
+                Notifier.Error("No se pudo actualizar la contraseña. Verificá la contraseña actual.");
+            }
+        }
+        finally
+        {
+            IsChangingPass = false;
+        }
     }
 
     private async Task GuardarApiUrl()
     {
         await TokenStorage.SetApiBaseUrlAsync(ApiUrlInput);
-        Notifier.Success("URL de API guardada correctamente.");
-    }
-
-    private async Task CambiarUsuario(string email, string password)
-    {
-        var res = await ApiClient.LoginAsync(new LoginRequestDto { Email = email, Password = password });
-        if (res.Exitoso)
-        {
-            CurrentUser = res.Usuario;
-            Notifier.Success($"Perfil cambiado a {res.Usuario?.RolNombre}");
-            Nav.NavigateTo("/");
-        }
-        else
-        {
-            Notifier.Error(res.Mensaje);
-        }
+        Notifier.Success("URL de LCP.Api actualizada.");
     }
 
     private async Task CerrarSesion()
     {
         await TokenStorage.ClearTokenAsync();
-        Notifier.Info("Sesión finalizada");
-        Nav.NavigateTo("/login");
+        Notifier.Info("Sesión finalizada.");
+        Nav.NavigateTo("/login", replace: true);
     }
 
-    private string GetRoleBadgeClass(RolUsuario rol) => rol switch
+    private static string GetRoleBadgeClass(RolUsuario rol) => rol switch
     {
         RolUsuario.Administrador => "badge-admin",
         RolUsuario.Operador => "badge-operador",
@@ -199,4 +191,3 @@
         _ => "badge-operador"
     };
 }
-

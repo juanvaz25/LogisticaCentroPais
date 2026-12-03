@@ -1,0 +1,299 @@
+@page "/mis-choferes"
+@layout MobileLayout
+@inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
+@inject UiNotificationService Notifier
+
+@* MIS CHOFERES PROPIOS (ROL: Cliente):
+   Paridad 1:1 con ClienteDarsenas/MisChoferes.cshtml y RegistrarChofer.cshtml (LCP.Web).
+   Incluye validación completa de PostulacionChoferDto + subida de Licencia/LINTI y Póliza de Seguro. *@
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px;">
+    @if (!EsClienteAutorizado)
+    {
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Acceso Exclusivo para Empresas Clientes</div>
+        </div>
+    }
+    else
+    {
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Mis Choferes Propios</h2>
+                <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Padrón exclusivo de camiones y conductores</div>
+            </div>
+            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => MostrarForm = !MostrarForm">
+                <i class="fa-solid @(MostrarForm ? "fa-xmark" : "fa-user-plus")"></i>
+                <span>@(MostrarForm ? "Cerrar" : "Nuevo Chofer")</span>
+            </button>
+        </div>
+
+        @if (MostrarForm)
+        {
+            <div class="card-lcp" style="border-top: 4px solid var(--lcp-success);">
+                <h3 style="margin: 0 0 4px; font-size: 0.96rem; font-weight: 800; color: var(--lcp-navy);">
+                    Alta de Chofer y Camión Propio
+                </h3>
+                <p style="font-size: 0.74rem; color: var(--lcp-text-muted); margin: 0 0 12px;">
+                    Quedará pendiente de validación documental por Administración LCP antes de asignarse a viajes.
+                </p>
+
+                <EditForm Model="@NuevoChofer" OnValidSubmit="RegistrarChoferPropio">
+                    <DataAnnotationsValidator />
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Nombre(s) *</label>
+                            <InputText class="form-input-lcp" placeholder="Mario Andrés" @bind-Value="NuevoChofer.Nombre" />
+                            <ValidationMessage For="@(() => NuevoChofer.Nombre)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Apellido(s) *</label>
+                            <InputText class="form-input-lcp" placeholder="Gómez" @bind-Value="NuevoChofer.Apellido" />
+                            <ValidationMessage For="@(() => NuevoChofer.Apellido)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">CUIL (XX-XXXXXXXX-X) *</label>
+                            <InputText class="form-input-lcp" placeholder="20-33456789-2" @bind-Value="NuevoChofer.CUIL" />
+                            <ValidationMessage For="@(() => NuevoChofer.CUIL)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Fecha Nacimiento *</label>
+                            <InputDate class="form-input-lcp" @bind-Value="NuevoChofer.FechaNacimiento" />
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Celular / WhatsApp *</label>
+                            <InputText class="form-input-lcp" placeholder="2954-551122" @bind-Value="NuevoChofer.CelularWhatsApp" />
+                            <ValidationMessage For="@(() => NuevoChofer.CelularWhatsApp)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Correo Electrónico *</label>
+                            <InputText type="email" class="form-input-lcp" placeholder="chofer@empresa.com" @bind-Value="NuevoChofer.Email" />
+                            <ValidationMessage For="@(() => NuevoChofer.Email)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Domicilio Real *</label>
+                        <InputText class="form-input-lcp" placeholder="Av. Spinetto 1800" @bind-Value="NuevoChofer.Domicilio" />
+                        <ValidationMessage For="@(() => NuevoChofer.Domicilio)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Localidad *</label>
+                            <InputText class="form-input-lcp" @bind-Value="NuevoChofer.Localidad" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Provincia *</label>
+                            <InputText class="form-input-lcp" @bind-Value="NuevoChofer.Provincia" />
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Patente Camión *</label>
+                            <InputText class="form-input-lcp" placeholder="AF 123 CD" style="text-transform: uppercase;" @bind-Value="NuevoChofer.PatenteCamion" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Carga (Kg) *</label>
+                            <InputNumber class="form-input-lcp" @bind-Value="NuevoChofer.CapacidadCargaKg" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Volumen (m³) *</label>
+                            <InputNumber class="form-input-lcp" @bind-Value="NuevoChofer.CapacidadVolumenM3" />
+                        </div>
+                    </div>
+
+                    @* Carga digital obligatoria equivalente a RegistrarChofer.cshtml *@
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 10px;">
+                        <label class="form-label-lcp">Licencia Nacional de Conducir / LINTI (PDF o Imagen)</label>
+                        <InputFile OnChange="e => ArchivoLicencia = e.File" accept=".pdf,image/*" />
+                        @if (ArchivoLicencia != null)
+                        {
+                            <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700; margin-top: 4px;">✓ @ArchivoLicencia.Name</div>
+                        }
+                    </div>
+
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 14px;">
+                        <label class="form-label-lcp">Póliza de Seguro del Camión / ART (PDF o Imagen)</label>
+                        <InputFile OnChange="e => ArchivoSeguro = e.File" accept=".pdf,image/*" />
+                        @if (ArchivoSeguro != null)
+                        {
+                            <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700; margin-top: 4px;">✓ @ArchivoSeguro.Name</div>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn-lcp-primary" disabled="@IsSaving">
+                        <i class="fa-solid fa-check"></i>
+                        <span>@(IsSaving ? "Registrando chofer..." : "Registrar Chofer Propio")</span>
+                    </button>
+                </EditForm>
+            </div>
+        }
+
+        @if (IsLoading)
+        {
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando padrón de choferes...</div>
+            </div>
+        }
+        else if (!Choferes.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 28px;">
+                <i class="fa-solid fa-truck" style="font-size: 2rem; color: var(--lcp-text-muted); margin-bottom: 8px;"></i>
+                <div style="font-weight: 800; color: var(--lcp-navy);">Sin choferes propios registrados</div>
+                <p style="font-size: 0.78rem; color: var(--lcp-text-muted);">Registrá tu primer camión para operar con modalidad Chofer Propio.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var ch in Choferes)
+            {
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-teal);">
+                    <div class="card-header-clean">
+                        <div>
+                            <div style="font-weight: 800; font-size: 0.94rem; color: var(--lcp-navy);">@ch.NombreCompleto</div>
+                            <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">
+                                CUIL: @ch.CUIL · Patente: <strong>@ch.PatenteCamion</strong>
+                            </div>
+                        </div>
+                        <span class="badge-pill @(ch.EstadoPostulacion == EstadoPostulacionAlta.Aprobada ? "bg-completada" : ch.EstadoPostulacion == EstadoPostulacionAlta.Rechazada ? "bg-cancelada" : "bg-pendiente")" style="font-size: 0.68rem;">
+                            @ch.EstadoNombre
+                        </span>
+                    </div>
+
+                    <div class="info-box-soft" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.74rem; margin-bottom: 10px;">
+                        <div><span style="color: var(--lcp-text-muted);">WhatsApp:</span> <strong>@ch.CelularWhatsApp</strong></div>
+                        <div><span style="color: var(--lcp-text-muted);">Capacidad:</span> <strong>@ch.CapacidadCargaKg.ToString("N0") kg · @ch.CapacidadVolumenM3.ToString("N0") m³</strong></div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                        @if (ch.UsuarioActivo)
+                        {
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="color: #B91C1C; border-color: #EF9A9A;" @onclick="() => DarDeBaja(ch.Id)">
+                                <i class="fa-solid fa-user-slash"></i>
+                                <span>Dar de Baja</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    }
+</div>
+
+@code {
+    private UsuarioDto? CurrentUser;
+    private List<ConductorDetalleDto> Choferes = new();
+    private bool IsLoading = true;
+    private bool IsSaving = false;
+    private bool MostrarForm = false;
+
+    private IBrowserFile? ArchivoLicencia;
+    private IBrowserFile? ArchivoSeguro;
+
+    private PostulacionChoferDto NuevoChofer = CrearModeloInicial();
+
+    private bool EsClienteAutorizado => LcpDomainHelpers.EsCliente(CurrentUser?.Rol);
+
+    private static PostulacionChoferDto CrearModeloInicial() => new()
+    {
+        FechaNacimiento = DateTime.Today.AddYears(-30),
+        Localidad = "Santa Rosa",
+        Provincia = "La Pampa",
+        CapacidadCargaKg = 14000,
+        CapacidadVolumenM3 = 60,
+        TipoConductor = TipoConductor.PropioCliente,
+        DeclaracionJuradaAceptada = true
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentUser = await TokenStorage.GetUserAsync();
+        if (EsClienteAutorizado)
+        {
+            await CargarChoferes();
+        }
+        else
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task CargarChoferes()
+    {
+        IsLoading = true;
+        try
+        {
+            Choferes = await ApiClient.GetConductoresDetalleAsync(tipo: TipoConductor.PropioCliente);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task RegistrarChoferPropio()
+    {
+        IsSaving = true;
+        try
+        {
+            NuevoChofer.ClienteEmpresaId = CurrentUser?.ClienteId;
+            NuevoChofer.TipoConductor = TipoConductor.PropioCliente;
+            NuevoChofer.DeclaracionJuradaAceptada = true;
+
+            if (ArchivoLicencia != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoLicencia, "LicenciaConducirLINTI");
+                if (doc != null) NuevoChofer.LicenciaArchivoUrl = doc.RutaUrl;
+            }
+
+            if (ArchivoSeguro != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoSeguro, "SeguroCamionART");
+                if (doc != null) NuevoChofer.SeguroCamionArchivoUrl = doc.RutaUrl;
+            }
+
+            var (ok, msg) = await ApiClient.CrearChoferPropioAsync(NuevoChofer);
+            if (ok)
+            {
+                Notifier.Success(msg);
+                MostrarForm = false;
+                ArchivoLicencia = null;
+                ArchivoSeguro = null;
+                NuevoChofer = CrearModeloInicial();
+                await CargarChoferes();
+            }
+            else
+            {
+                Notifier.Error(msg);
+            }
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private async Task DarDeBaja(int id)
+    {
+        var ok = await ApiClient.DarDeBajaConductorAsync(id);
+        if (ok)
+        {
+            Notifier.Warning("Chofer dado de baja del padrón de tu empresa.");
+            await CargarChoferes();
+        }
+        else
+        {
+            Notifier.Error("No se pudo dar de baja al chofer.");
+        }
+    }
+}

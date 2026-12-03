@@ -1,142 +1,145 @@
 @page "/admin/aprobaciones"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject UiNotificationService Notifier
-@inject NavigationManager Nav
 
+@* BANDEJA DE APROBACIONES (ROL: Administrador):
+   Paridad 1:1 con Admin/Aprobaciones.cshtml en LCP.Web.
+   Muestra empresas clientes y choferes postulados con verificación de email, documentos
+   adjuntos (Licencia y Póliza de Seguro) y acciones de Aprobar / Rechazar. *@
 <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-    <!-- Title -->
-    <div>
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Aprobaciones de Alta</h2>
-        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Empresas clientes y choferes pendientes de habilitación</div>
-    </div>
-
-    <!-- Tab Selector -->
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #E2E8F0; padding: 4px; border-radius: 10px;">
-        <button type="button" class="btn-lcp-outline btn-lcp-sm @(TabActivo == "empresas" ? "active-tab-btn" : "")" @onclick='() => TabActivo = "empresas"' style="border: none; border-radius: 8px;">
-            <i class="fa-solid fa-building"></i>
-            <span>Empresas (@EmpresasPendientes.Count)</span>
-        </button>
-        <button type="button" class="btn-lcp-outline btn-lcp-sm @(TabActivo == "choferes" ? "active-tab-btn" : "")" @onclick='() => TabActivo = "choferes"' style="border: none; border-radius: 8px;">
-            <i class="fa-solid fa-truck"></i>
-            <span>Choferes (@ChoferesPendientes.Count)</span>
-        </button>
-    </div>
-
-    @if (IsLoading)
+    @if (!LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
     {
-        <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.8rem;">Cargando postulaciones desde LCP.Api...</div>
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Acceso Exclusivo Administrador</div>
         </div>
-    }
-    else if (TabActivo == "empresas")
-    {
-        @if (!EmpresasPendientes.Any())
-        {
-            <div class="card-lcp" style="text-align: center; padding: 30px;">
-                <i class="fa-solid fa-clipboard-check" style="font-size: 2rem; color: #10B981; margin-bottom: 8px;"></i>
-                <div style="font-weight: 700; color: var(--lcp-navy);">Sin empresas pendientes</div>
-                <div style="font-size: 0.75rem; color: var(--lcp-text-muted);">Todas las solicitudes de registro de clientes fueron procesadas.</div>
-            </div>
-        }
-        else
-        {
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-                @foreach (var emp in EmpresasPendientes)
-                {
-                    <div class="card-lcp" style="margin-bottom: 0; padding: 14px; border-left: 4px solid var(--lcp-gold);">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                            <div>
-                                <h3 style="font-weight: 800; font-size: 0.95rem; color: #FFFFFF;">@emp.RazonSocial</h3>
-                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIT: @emp.CUIT • Rubro: @emp.Rubro</div>
-                            </div>
-                            <span class="badge-pill" style="background: #33220A; color: #FBBF24; border: 1px solid #573C10; font-size: 0.68rem; font-weight: 700;">
-                                Pendiente
-                            </span>
-                        </div>
-
-                        <div style="background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; font-size: 0.74rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; color: #CBD5E1;">
-                            <div><i class="fa-solid fa-location-dot" style="color: #64748B; width: 14px;"></i> @emp.Domicilio, @emp.Localidad (@emp.Provincia)</div>
-                            <div><i class="fa-solid fa-envelope" style="color: #64748B; width: 14px;"></i> @emp.EmailContacto</div>
-                            <div><i class="fa-solid fa-phone" style="color: #64748B; width: 14px;"></i> @emp.TelefonoContacto</div>
-                        </div>
-
-                        <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => RechazarEmpresa(emp.Id)" style="border-color: #EF4444; color: #DC2626;">
-                                <i class="fa-solid fa-xmark"></i>
-                                <span>Rechazar</span>
-                            </button>
-                            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => AprobarEmpresa(emp.Id)" style="background: #059669;">
-                                <i class="fa-solid fa-check"></i>
-                                <span>Aprobar Empresa</span>
-                            </button>
-                        </div>
-                    </div>
-                }
-            </div>
-        }
     }
     else
     {
-        @if (!ChoferesPendientes.Any())
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Bandeja de Aprobaciones</h2>
+            <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Empresas clientes y conductores pendientes de revisión</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button type="button" class="btn-lcp-outline btn-lcp-sm"
+                    style="@(TabActivo == "empresas" ? "background: var(--lcp-navy); color: #FFFFFF; border-color: var(--lcp-navy);" : "")"
+                    @onclick='() => TabActivo = "empresas"'>
+                <i class="fa-solid fa-building"></i>
+                <span>Empresas (@EmpresasPendientes.Count)</span>
+            </button>
+            <button type="button" class="btn-lcp-outline btn-lcp-sm"
+                    style="@(TabActivo == "choferes" ? "background: var(--lcp-navy); color: #FFFFFF; border-color: var(--lcp-navy);" : "")"
+                    @onclick='() => TabActivo = "choferes"'>
+                <i class="fa-solid fa-truck"></i>
+                <span>Choferes (@ChoferesPendientes.Count)</span>
+            </button>
+        </div>
+
+        @if (IsLoading)
         {
-            <div class="card-lcp" style="text-align: center; padding: 30px;">
-                <i class="fa-solid fa-id-card" style="font-size: 2rem; color: #10B981; margin-bottom: 8px;"></i>
-                <div style="font-weight: 700; color: var(--lcp-navy);">Sin choferes pendientes</div>
-                <div style="font-size: 0.75rem; color: var(--lcp-text-muted);">No hay postulaciones de conductores para revisar.</div>
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando postulaciones...</div>
             </div>
         }
-        else
+        else if (TabActivo == "empresas")
         {
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-                @foreach (var ch in ChoferesPendientes)
+            @if (!EmpresasPendientes.Any())
+            {
+                <div class="card-lcp" style="text-align: center; padding: 28px;">
+                    <i class="fa-solid fa-clipboard-check" style="font-size: 2rem; color: var(--lcp-success); margin-bottom: 8px;"></i>
+                    <div style="font-weight: 800; color: var(--lcp-navy);">Sin empresas pendientes</div>
+                </div>
+            }
+            else
+            {
+                @foreach (var emp in EmpresasPendientes)
                 {
-                    <div class="card-lcp" style="margin-bottom: 0; padding: 14px; border-left: 4px solid var(--lcp-teal);">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-gold);">
+                        <div class="card-header-clean">
                             <div>
-                                <h3 style="font-weight: 800; font-size: 0.95rem; color: #FFFFFF;">@ch.NombreCompleto</h3>
-                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIL: @ch.CUIL • Patente: <strong style="color: #FFFFFF;">@ch.PatenteCamion</strong></div>
+                                <div style="font-weight: 800; font-size: 0.94rem; color: var(--lcp-navy);">@emp.RazonSocial</div>
+                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIT: @emp.CUIT · Rubro: @emp.Rubro</div>
                             </div>
-                            <span class="badge-pill" style="background: #33220A; color: #FBBF24; border: 1px solid #573C10; font-size: 0.68rem; font-weight: 700;">
-                                Pendiente
+                            <span class="badge-pill @(emp.EmailConfirmado ? "bg-completada" : "bg-pendiente")" style="font-size: 0.66rem;">
+                                @(emp.EmailConfirmado ? "✓ Email OK" : "Pendiente")
                             </span>
                         </div>
 
-                        <div style="background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; font-size: 0.74rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; color: #CBD5E1;">
-                            <div><i class="fa-solid fa-phone" style="color: #94A3B8; width: 14px;"></i> WhatsApp: @ch.CelularWhatsApp</div>
-                            <div><i class="fa-solid fa-envelope" style="color: #94A3B8; width: 14px;"></i> @ch.Email</div>
-                            <div><i class="fa-solid fa-weight-hanging" style="color: #94A3B8; width: 14px;"></i> Capacidad: @ch.CapacidadCargaKg.ToString("N0") Kg / @ch.CapacidadVolumenM3.ToString("N0") m³</div>
+                        <div class="info-box-soft" style="font-size: 0.74rem; display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px;">
+                            <div><i class="fa-solid fa-location-dot" style="color: var(--lcp-gold); width: 16px;"></i> @emp.Domicilio, @emp.Localidad (@emp.Provincia)</div>
+                            <div><i class="fa-solid fa-envelope" style="color: var(--lcp-teal); width: 16px;"></i> @emp.EmailContacto</div>
+                            <div><i class="fa-solid fa-phone" style="color: var(--lcp-teal); width: 16px;"></i> @emp.TelefonoContacto</div>
                         </div>
 
                         <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => RechazarChofer(ch.Id)" style="border-color: #EF4444; color: #DC2626;">
-                                <i class="fa-solid fa-xmark"></i>
-                                <span>Rechazar</span>
-                            </button>
-                            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => AprobarChofer(ch.Id)" style="background: #059669;">
-                                <i class="fa-solid fa-check"></i>
-                                <span>Aprobar Chofer</span>
-                            </button>
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="border-color: #EF9A9A; color: #B91C1C;" @onclick="() => RechazarEmpresa(emp.Id)">Rechazar</button>
+                            <button type="button" class="btn-lcp-success btn-lcp-sm" @onclick="() => AprobarEmpresa(emp.Id)">✓ Aprobar Empresa</button>
                         </div>
                     </div>
                 }
-            </div>
+            }
+        }
+        else
+        {
+            @if (!ChoferesPendientes.Any())
+            {
+                <div class="card-lcp" style="text-align: center; padding: 28px;">
+                    <i class="fa-solid fa-id-card" style="font-size: 2rem; color: var(--lcp-success); margin-bottom: 8px;"></i>
+                    <div style="font-weight: 800; color: var(--lcp-navy);">Sin choferes pendientes</div>
+                </div>
+            }
+            else
+            {
+                @foreach (var ch in ChoferesPendientes)
+                {
+                    <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-teal);">
+                        <div class="card-header-clean">
+                            <div>
+                                <div style="font-weight: 800; font-size: 0.94rem; color: var(--lcp-navy);">@ch.NombreCompleto</div>
+                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIL: @ch.CUIL · Patente: <strong>@ch.PatenteCamion</strong></div>
+                            </div>
+                            <span class="badge-pill bg-pendiente" style="font-size: 0.66rem;">Pendiente</span>
+                        </div>
+
+                        <div class="info-box-soft" style="font-size: 0.74rem; display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px;">
+                            <div><i class="fa-solid fa-phone" style="color: var(--lcp-teal); width: 16px;"></i> @ch.CelularWhatsApp · @ch.Email</div>
+                            <div><i class="fa-solid fa-weight-hanging" style="color: var(--lcp-gold); width: 16px;"></i> @ch.CapacidadCargaKg.ToString("N0") kg · @ch.CapacidadVolumenM3.ToString("N0") m³</div>
+                            @if (!string.IsNullOrWhiteSpace(ch.ClienteRazonSocial))
+                            {
+                                <div><i class="fa-solid fa-building" style="color: var(--lcp-teal); width: 16px;"></i> Empresa: <strong>@ch.ClienteRazonSocial</strong></div>
+                            }
+                        </div>
+
+                        @* Documentación respaldatoria cargada en la postulación *@
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
+                            @if (!string.IsNullOrWhiteSpace(ch.LicenciaArchivoUrl))
+                            {
+                                <a href="@LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, ch.LicenciaArchivoUrl)" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="font-size: 0.72rem;">🪪 Ver Licencia</a>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(ch.SeguroCamionArchivoUrl))
+                            {
+                                <a href="@LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, ch.SeguroCamionArchivoUrl)" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="font-size: 0.72rem;">🛡️ Ver Seguro</a>
+                            }
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="border-color: #EF9A9A; color: #B91C1C;" @onclick="() => RechazarChofer(ch.Id)">Rechazar</button>
+                            <button type="button" class="btn-lcp-success btn-lcp-sm" @onclick="() => AprobarChofer(ch.Id)">✓ Aprobar Chofer</button>
+                        </div>
+                    </div>
+                }
+            }
         }
     }
 </div>
 
-<style>
-    .active-tab-btn {
-        background: #182330 !important;
-        color: #FFFFFF !important;
-        border: 1px solid var(--lcp-teal) !important;
-        font-weight: 800 !important;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.4) !important;
-    }
-</style>
-
 @code {
+    private UsuarioDto? CurrentUser;
+    private string? ApiBaseUrl;
     private string TabActivo = "empresas";
     private bool IsLoading = true;
     private List<ClienteEmpresaDetalleDto> EmpresasPendientes = new();
@@ -144,7 +147,16 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarDatos();
+        CurrentUser = await TokenStorage.GetUserAsync();
+        ApiBaseUrl = await TokenStorage.GetApiBaseUrlAsync();
+        if (LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
+        {
+            await CargarDatos();
+        }
+        else
+        {
+            IsLoading = false;
+        }
     }
 
     private async Task CargarDatos()
@@ -158,10 +170,6 @@
             EmpresasPendientes = empTask.Result;
             ChoferesPendientes = chTask.Result;
         }
-        catch (Exception ex)
-        {
-            Notifier.Error($"Error al consultar aprobaciones: {ex.Message}");
-        }
         finally
         {
             IsLoading = false;
@@ -170,58 +178,25 @@
 
     private async Task AprobarEmpresa(int id)
     {
-        var ok = await ApiClient.AprobarClienteAsync(id);
-        if (ok)
-        {
-            Notifier.Success("Empresa cliente aprobada y accesos habilitados.");
-            await CargarDatos();
-        }
-        else
-        {
-            Notifier.Error("No se pudo aprobar la empresa.");
-        }
+        if (await ApiClient.AprobarClienteAsync(id)) { Notifier.Success("Empresa cliente aprobada."); await CargarDatos(); }
+        else Notifier.Error("No se pudo aprobar la empresa.");
     }
 
     private async Task RechazarEmpresa(int id)
     {
-        var ok = await ApiClient.RechazarClienteAsync(id);
-        if (ok)
-        {
-            Notifier.Warning("Empresa rechazada.");
-            await CargarDatos();
-        }
-        else
-        {
-            Notifier.Error("No se pudo rechazar la empresa.");
-        }
+        if (await ApiClient.RechazarClienteAsync(id)) { Notifier.Warning("Empresa rechazada."); await CargarDatos(); }
+        else Notifier.Error("No se pudo rechazar la empresa.");
     }
 
     private async Task AprobarChofer(int id)
     {
-        var ok = await ApiClient.AprobarConductorAsync(id);
-        if (ok)
-        {
-            Notifier.Success("Chofer aprobado.");
-            await CargarDatos();
-        }
-        else
-        {
-            Notifier.Error("No se pudo aprobar el chofer.");
-        }
+        if (await ApiClient.AprobarConductorAsync(id)) { Notifier.Success("Chofer aprobado."); await CargarDatos(); }
+        else Notifier.Error("No se pudo aprobar el chofer.");
     }
 
     private async Task RechazarChofer(int id)
     {
-        var ok = await ApiClient.RechazarConductorAsync(id);
-        if (ok)
-        {
-            Notifier.Warning("Postulación de chofer rechazada.");
-            await CargarDatos();
-        }
-        else
-        {
-            Notifier.Error("No se pudo rechazar al chofer.");
-        }
+        if (await ApiClient.RechazarConductorAsync(id)) { Notifier.Warning("Postulación de chofer rechazada."); await CargarDatos(); }
+        else Notifier.Error("No se pudo rechazar al chofer.");
     }
 }
-

@@ -1,0 +1,388 @@
+@page "/mis-darsenas"
+@layout MobileLayout
+@inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
+@inject NavigationManager Nav
+@inject UiNotificationService Notifier
+
+@* MIS DÁRSENAS Y CONTRATOS DE ALQUILER (ROL: Cliente):
+   Paridad 1:1 con ClienteDarsenas/MisContratos.cshtml en LCP.Web.
+   Flujo completo de negocio:
+   1. Cliente solicita dársena vacante especificando Plan, Mercadería y Régimen Térmico.
+   2. Auditor evalúa y aprueba técnicamente.
+   3. Cliente adjunta Factura / Comprobante de pago (archivo PDF o imagen).
+   4. Auditor verifica comprobante y habilita la dársena para stock y operaciones. *@
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px;">
+    @if (!EsClienteAutorizado)
+    {
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Módulo Exclusivo para Empresas Clientes</div>
+        </div>
+    }
+    else
+    {
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Mis Dársenas en Alquiler</h2>
+                <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Contratos, capacidad contratada y pagos</div>
+            </div>
+            <button type="button" class="btn-lcp-gold btn-lcp-sm" @onclick="() => MostrarFormSolicitud = !MostrarFormSolicitud">
+                <i class="fa-solid @(MostrarFormSolicitud ? "fa-xmark" : "fa-plus")"></i>
+                <span>@(MostrarFormSolicitud ? "Cerrar" : "Alquilar")</span>
+            </button>
+        </div>
+
+        @* Formulario Solicitud de Alquiler (CrearContratoDarsenaDto completo) *@
+        @if (MostrarFormSolicitud)
+        {
+            <div class="card-lcp" style="border-top: 4px solid var(--lcp-teal);">
+                <h3 style="margin: 0 0 4px; font-size: 0.96rem; font-weight: 800; color: var(--lcp-navy);">
+                    Solicitar Alquiler de Dársena
+                </h3>
+                <p style="font-size: 0.74rem; color: var(--lcp-text-muted); margin: 0 0 12px;">
+                    El Auditor Técnico evaluará compatibilidad térmica y carga antes de habilitar el pago.
+                </p>
+
+                <EditForm Model="@NuevoContrato" OnValidSubmit="EnviarSolicitudContrato">
+                    <DataAnnotationsValidator />
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">1. Seleccione Dársena Vacante *</label>
+                        <select class="form-select-lcp" @bind="NuevoContrato.DarsenaId">
+                            <option value="0">-- Elija una dársena disponible --</option>
+                            @foreach (var d in DarsenasDisponibles)
+                            {
+                                <option value="@d.Id">@d.Codigo (@d.CapacidadMaximaPallets pal. · @d.CapacidadMaximaM3.ToString("N0") m³)</option>
+                            }
+                        </select>
+                        <ValidationMessage For="@(() => NuevoContrato.DarsenaId)" style="color: #B91C1C; font-size: 0.74rem;" />
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">2. Plan de Duración *</label>
+                        <select class="form-select-lcp" @bind="NuevoContrato.Plan">
+                            <option value="@PlanAlquilerDarsena.Trimestral">Trimestral (3 meses) - $@GetTarifa("ALQUILER_TRIMESTRAL", 450000).ToString("N0")</option>
+                            <option value="@PlanAlquilerDarsena.Semestral">Semestral (6 meses) - $@GetTarifa("ALQUILER_SEMESTRAL", 820000).ToString("N0")</option>
+                            <option value="@PlanAlquilerDarsena.Anual">Anual (12 meses) - $@GetTarifa("ALQUILER_ANUAL", 1500000).ToString("N0")</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">3. Mercadería a Almacenar *</label>
+                        <InputText class="form-input-lcp" placeholder="Ej: Harina y cereales en bolsas, autopartes..." @bind-Value="NuevoContrato.MercaderiaAlmacenar" />
+                        <ValidationMessage For="@(() => NuevoContrato.MercaderiaAlmacenar)" style="color: #B91C1C; font-size: 0.74rem;" />
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">4. Régimen Térmico / Almacenamiento *</label>
+                        <select class="form-select-lcp" @bind="NuevoContrato.TipoAlmacenamiento">
+                            <option value="Ambiente Seco / Carga General">Ambiente Seco / Carga General</option>
+                            <option value="Frío Refrigerado (2°C a 8°C)">Frío Refrigerado (2°C a 8°C)</option>
+                            <option value="Supercongelado (-18°C a -25°C)">Supercongelado (-18°C a -25°C)</option>
+                            <option value="Calor / Atmósfera Controlada">Calor / Atmósfera Controlada</option>
+                            <option value="Mercadería Peligrosa / Especial">Mercadería Peligrosa / Especial</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">5. Consideraciones Especiales / Requerimientos Técnicos</label>
+                        <InputTextArea rows="2" class="form-textarea-lcp" placeholder="Ej: Habilitación SENASA, control de humedad, ventilación..." @bind-Value="NuevoContrato.ConsideracionesEspeciales" />
+                    </div>
+
+                    <button type="submit" class="btn-lcp-primary" disabled="@IsSaving">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>@(IsSaving ? "Enviando..." : "Enviar Solicitud al Auditor")</span>
+                    </button>
+                </EditForm>
+            </div>
+        }
+
+        @if (IsLoading)
+        {
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando tus contratos...</div>
+            </div>
+        }
+        else if (!Contratos.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 28px;">
+                <i class="fa-solid fa-warehouse" style="font-size: 2rem; color: var(--lcp-text-muted); margin-bottom: 8px;"></i>
+                <div style="font-weight: 800; color: var(--lcp-navy);">Aún no poseés contratos de dársenas</div>
+                <p style="font-size: 0.78rem; color: var(--lcp-text-muted);">Tocá "Alquilar" para solicitar tu primer módulo de acopio.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var c in Contratos)
+            {
+                var pct = c.CapacidadMaximaM3 > 0 ? (int)Math.Min(100, Math.Round((c.VolumenOcupadoM3 / c.CapacidadMaximaM3) * 100)) : 0;
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid @GetContratoColor(c.Estado);">
+                    <div class="card-header-clean">
+                        <div>
+                            <div style="font-weight: 800; font-size: 0.96rem; color: var(--lcp-navy);">@c.DarsenaCodigo</div>
+                            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Plan @c.PlanNombre · $@c.MontoTotalContrato.ToString("N0")</div>
+                        </div>
+                        <span class="badge-pill @GetContratoBadgeClass(c.Estado)" style="font-size: 0.68rem;">
+                            @c.EstadoNombre
+                        </span>
+                    </div>
+
+                    <div style="font-size: 0.82rem; font-weight: 700; color: var(--lcp-navy); margin-bottom: 4px;">
+                        @(string.IsNullOrWhiteSpace(c.MercaderiaAlmacenar) ? "Carga General" : c.MercaderiaAlmacenar)
+                    </div>
+                    <div style="font-size: 0.76rem; color: var(--lcp-teal); margin-bottom: 10px;">
+                        <i class="fa-solid fa-temperature-half"></i> @(string.IsNullOrWhiteSpace(c.TipoAlmacenamiento) ? "Ambiente" : c.TipoAlmacenamiento)
+                    </div>
+
+                    @if (c.Estado == EstadoContratoDarsena.Activo)
+                    {
+                        <div class="info-box-soft" style="margin-bottom: 10px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.74rem; margin-bottom: 4px;">
+                                <span>Ocupado: <strong>@c.VolumenOcupadoM3.ToString("N1") m³</strong> / @c.CapacidadMaximaM3.ToString("N0") m³</span>
+                                <strong>@pct%</strong>
+                            </div>
+                            <div style="height: 6px; background: #DDD7CD; border-radius: 4px; overflow: hidden;">
+                                <div style="height: 100%; width: @pct%; background: @(pct >= 90 ? "#B91C1C" : "#2B7A4B");"></div>
+                            </div>
+                            <div style="font-size: 0.68rem; color: var(--lcp-text-muted); margin-top: 4px;">
+                                Vigencia hasta @c.FechaFin.ToString("dd/MM/yyyy")
+                            </div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(c.ObservacionAuditor))
+                    {
+                        <div style="font-size: 0.74rem; background: #FFF8E1; border: 1px solid #FDE68A; color: #92400E; padding: 8px; border-radius: 8px; margin-bottom: 10px;">
+                            <strong>Auditoría:</strong> @c.ObservacionAuditor
+                        </div>
+                    }
+
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        @if (c.Estado == EstadoContratoDarsena.Activo)
+                        {
+                            <a href="/inventario?darsenaId=@c.DarsenaId" class="btn-lcp-outline btn-lcp-sm" style="flex: 1;">
+                                <i class="fa-solid fa-boxes-stacked"></i>
+                                <span>Ver Stock</span>
+                            </a>
+                            <a href="/solicitudes/nueva?darsenaId=@c.DarsenaId" class="btn-lcp-primary btn-lcp-sm" style="flex: 1;">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Operar</span>
+                            </a>
+                        }
+                        else if (c.Estado == EstadoContratoDarsena.AprobadoPendientePago)
+                        {
+                            <button type="button" class="btn-lcp-primary btn-lcp-sm" style="width: 100%;" @onclick="() => AbrirModalFactura(c)">
+                                <i class="fa-solid fa-file-invoice-dollar"></i>
+                                <span>Cargar Factura / Comprobante de Pago</span>
+                            </button>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(c.ComprobantePagoUrl))
+                        {
+                            var url = LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, c.ComprobantePagoUrl);
+                            <a href="@url" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="width: 100%;">
+                                <i class="fa-solid fa-file-lines"></i>
+                                <span>Ver Comprobante Enviado</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    }
+</div>
+
+@* Modal Subir Factura / Comprobante de Pago de Contrato *@
+@if (ContratoPago != null)
+{
+    <div class="modal-overlay" @onclick="() => ContratoPago = null">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Subir Factura de Alquiler</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@ContratoPago.DarsenaCodigo · Total: $@ContratoPago.MontoTotalContrato.ToString("N0")</div>
+                </div>
+                <button type="button" class="btn-close-modal" @onclick="() => ContratoPago = null">✕</button>
+            </div>
+
+            <div class="modal-body-scroll">
+                <p style="font-size: 0.8rem; color: var(--lcp-text); margin: 0 0 12px;">
+                    Adjuntá tu factura o comprobante de transferencia bancaria (PDF, JPG o PNG, máx. 10 MB) para que el Auditor habilite la dársena.
+                </p>
+                <div class="upload-dropzone-lcp">
+                    <label class="form-label-lcp">Archivo Comprobante *</label>
+                    <InputFile OnChange="OnArchivoFacturaSeleccionado" accept=".pdf,image/*" />
+                    @if (ArchivoFactura != null)
+                    {
+                        <div style="font-size: 0.74rem; color: var(--lcp-success); font-weight: 700; margin-top: 6px;">
+                            <i class="fa-solid fa-check"></i> @ArchivoFactura.Name (@(ArchivoFactura.Size / 1024) KB)
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="modal-footer-lcp">
+                <button type="button" class="btn-lcp-outline" @onclick="() => ContratoPago = null">Cancelar</button>
+                <button type="button" class="btn-lcp-primary" @onclick="SubirFacturaContrato" disabled="@(IsUploading || ArchivoFactura == null)">
+                    <i class="fa-solid fa-upload"></i>
+                    <span>@(IsUploading ? "Subiendo..." : "Confirmar Pago")</span>
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private UsuarioDto? CurrentUser;
+    private string? ApiBaseUrl;
+    private List<ContratoAlquilerDarsenaDto> Contratos = new();
+    private List<DarsenaDto> DarsenasDisponibles = new();
+    private List<TarifaConfiguracionDto> Tarifas = new();
+    private bool IsLoading = true;
+    private bool IsSaving = false;
+    private bool IsUploading = false;
+    private bool MostrarFormSolicitud = false;
+
+    private CrearContratoDarsenaDto NuevoContrato = new()
+    {
+        Plan = PlanAlquilerDarsena.Trimestral,
+        TipoAlmacenamiento = "Ambiente Seco / Carga General"
+    };
+
+    private ContratoAlquilerDarsenaDto? ContratoPago;
+    private IBrowserFile? ArchivoFactura;
+
+    private bool EsClienteAutorizado => LcpDomainHelpers.EsCliente(CurrentUser?.Rol);
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentUser = await TokenStorage.GetUserAsync();
+        ApiBaseUrl = await TokenStorage.GetApiBaseUrlAsync();
+        if (EsClienteAutorizado)
+        {
+            NuevoContrato.ClienteEmpresaId = CurrentUser?.ClienteId ?? 1;
+            await CargarDatos();
+        }
+        else
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task CargarDatos()
+    {
+        IsLoading = true;
+        try
+        {
+            var tContratos = ApiClient.GetMisContratosAsync();
+            var tDarsenas = ApiClient.GetDarsenasAsync();
+            var tTarifas = ApiClient.GetTarifasAsync();
+            await Task.WhenAll(tContratos, tDarsenas, tTarifas);
+
+            Contratos = tContratos.Result;
+            DarsenasDisponibles = tDarsenas.Result
+                .Where(d => d.ClienteAlquilerActualId == null && d.EstadoActual != EstadoDarsena.Mantenimiento)
+                .ToList();
+            Tarifas = tTarifas.Result;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private decimal GetTarifa(string codigo, decimal fallback)
+        => Tarifas.FirstOrDefault(t => t.CodigoConcepto == codigo)?.ValorUnitario ?? fallback;
+
+    private async Task EnviarSolicitudContrato()
+    {
+        if (NuevoContrato.DarsenaId <= 0)
+        {
+            Notifier.Warning("Seleccioná una dársena disponible.");
+            return;
+        }
+
+        IsSaving = true;
+        try
+        {
+            NuevoContrato.ClienteEmpresaId = CurrentUser?.ClienteId ?? NuevoContrato.ClienteEmpresaId;
+            var (creado, mensaje) = await ApiClient.CrearContratoDarsenaAsync(NuevoContrato);
+            if (creado != null)
+            {
+                Notifier.Success(mensaje);
+                MostrarFormSolicitud = false;
+                NuevoContrato = new CrearContratoDarsenaDto
+                {
+                    ClienteEmpresaId = CurrentUser?.ClienteId ?? 1,
+                    Plan = PlanAlquilerDarsena.Trimestral,
+                    TipoAlmacenamiento = "Ambiente Seco / Carga General"
+                };
+                await CargarDatos();
+            }
+            else
+            {
+                Notifier.Error(mensaje);
+            }
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private void AbrirModalFactura(ContratoAlquilerDarsenaDto contrato)
+    {
+        ContratoPago = contrato;
+        ArchivoFactura = null;
+    }
+
+    private void OnArchivoFacturaSeleccionado(InputFileChangeEventArgs e)
+    {
+        ArchivoFactura = e.File;
+    }
+
+    private async Task SubirFacturaContrato()
+    {
+        if (ContratoPago == null || ArchivoFactura == null) return;
+        IsUploading = true;
+        try
+        {
+            var (ok, msg) = await ApiClient.CargarFacturaContratoAsync(ContratoPago.Id, ArchivoFactura);
+            if (ok)
+            {
+                Notifier.Success(msg);
+                ContratoPago = null;
+                ArchivoFactura = null;
+                await CargarDatos();
+            }
+            else
+            {
+                Notifier.Error(msg);
+            }
+        }
+        finally
+        {
+            IsUploading = false;
+        }
+    }
+
+    private static string GetContratoColor(EstadoContratoDarsena e) => e switch
+    {
+        EstadoContratoDarsena.Activo => "#2B7A4B",
+        EstadoContratoDarsena.AprobadoPendientePago => "#0284C7",
+        EstadoContratoDarsena.FacturaCargadaPendienteHabilitacion => "#6D28D9",
+        EstadoContratoDarsena.Rechazado or EstadoContratoDarsena.Cancelado => "#B91C1C",
+        _ => "#C2821E"
+    };
+
+    private static string GetContratoBadgeClass(EstadoContratoDarsena e) => e switch
+    {
+        EstadoContratoDarsena.Activo => "bg-completada",
+        EstadoContratoDarsena.AprobadoPendientePago => "bg-programada",
+        EstadoContratoDarsena.FacturaCargadaPendienteHabilitacion => "bg-encurso",
+        EstadoContratoDarsena.Rechazado or EstadoContratoDarsena.Cancelado => "bg-cancelada",
+        _ => "bg-pendiente"
+    };
+}

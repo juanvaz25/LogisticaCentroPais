@@ -1,208 +1,280 @@
 @page "/admin/conductores"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject UiNotificationService Notifier
-@inject NavigationManager Nav
 
-<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-    <!-- Title & Action -->
-    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-        <div>
-            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Choferes y Flota LCP</h2>
-            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Unidades de transporte y conductores</div>
-        </div>
-        <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => MostrarModalNuevo = true" style="padding: 6px 12px; font-size: 0.75rem;">
-            <i class="fa-solid fa-truck-medical"></i>
-            <span>Nuevo</span>
-        </button>
-    </div>
-
-    <!-- Search Input -->
-    <div style="position: relative;">
-        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 12px; color: #94A3B8; font-size: 0.85rem;"></i>
-        <input type="text" class="form-input" style="padding-left: 36px;" placeholder="Buscar por nombre, patente o CUIL..." @bind="FiltroTexto" @bind:event="oninput" />
-    </div>
-
-    <!-- Filter Chips -->
-    <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
-        <button type="button" class="badge-pill @(FiltroTipo == null && !SoloPendientes ? "active-chip" : "inactive-chip")" @onclick="() => { FiltroTipo = null; SoloPendientes = false; }">
-            Todos (@Conductores.Count)
-        </button>
-        <button type="button" class="badge-pill @(FiltroTipo == TipoConductor.FlotaLCP && !SoloPendientes ? "active-chip" : "inactive-chip")" @onclick="() => { FiltroTipo = TipoConductor.FlotaLCP; SoloPendientes = false; }">
-            Flota LCP
-        </button>
-        <button type="button" class="badge-pill @(FiltroTipo == TipoConductor.PropioCliente && !SoloPendientes ? "active-chip" : "inactive-chip")" @onclick="() => { FiltroTipo = TipoConductor.PropioCliente; SoloPendientes = false; }">
-            De Clientes
-        </button>
-        <button type="button" class="badge-pill @(SoloPendientes ? "active-chip" : "inactive-chip")" @onclick="() => { SoloPendientes = true; FiltroTipo = null; }">
-            Pendientes
-        </button>
-    </div>
-
-    @if (IsLoading)
+@* FLOTA LCP Y CHOFERES (ROL: Administrador):
+   Paridad 1:1 con Admin/FlotaLCP.cshtml y Admin/NuevoChoferFlota.cshtml (LCP.Web).
+   Utiliza CrearConductorFlotaDto con domicilio, radicación y carga obligatoria de:
+   Licencia LINTI, Cédula Verde/Título Camión y Póliza Seguro/ART vinculando DocumentosIds. *@
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px;">
+    @if (!LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
     {
-        <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.8rem;">Cargando choferes desde LCP.Api...</div>
-        </div>
-    }
-    else if (!ConductoresFiltrados.Any())
-    {
-        <div class="card-lcp" style="text-align: center; padding: 30px;">
-            <i class="fa-solid fa-truck-moving" style="font-size: 2rem; color: #CBD5E1; margin-bottom: 8px;"></i>
-            <div style="font-weight: 700; color: var(--lcp-navy);">No se encontraron choferes</div>
-            <div style="font-size: 0.75rem; color: var(--lcp-text-muted);">No hay registros con los filtros actuales.</div>
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Acceso Exclusivo Administrador</div>
         </div>
     }
     else
     {
-        <!-- List of Drivers -->
-        <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Flota LCP (Choferes)</h2>
+                <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Camiones oficiales, legajos y habilitación</div>
+            </div>
+            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => MostrarModalNuevo = true">
+                <i class="fa-solid fa-truck-medical"></i>
+                <span>Nuevo Chofer</span>
+            </button>
+        </div>
+
+        <div style="position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 13px; top: 13px; color: var(--lcp-text-muted); font-size: 0.85rem;"></i>
+            <input type="text" class="form-input-lcp" style="padding-left: 36px; font-size: 0.86rem;" placeholder="Buscar por nombre, patente o CUIL..." @bind="FiltroTexto" @bind:event="oninput" />
+        </div>
+
+        <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+            <button type="button" class="badge-pill @(FiltroTipo == null && !SoloPendientes ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => { FiltroTipo = null; SoloPendientes = false; }">Todos (@Conductores.Count)</button>
+            <button type="button" class="badge-pill @(FiltroTipo == TipoConductor.FlotaLCP && !SoloPendientes ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => { FiltroTipo = TipoConductor.FlotaLCP; SoloPendientes = false; }">Flota LCP</button>
+            <button type="button" class="badge-pill @(FiltroTipo == TipoConductor.PropioCliente && !SoloPendientes ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => { FiltroTipo = TipoConductor.PropioCliente; SoloPendientes = false; }">De Clientes</button>
+            <button type="button" class="badge-pill @(SoloPendientes ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => { SoloPendientes = true; FiltroTipo = null; }">Pendientes</button>
+        </div>
+
+        @if (IsLoading)
+        {
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando choferes...</div>
+            </div>
+        }
+        else if (!ConductoresFiltrados.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 28px;">
+                <div style="font-weight: 800; color: var(--lcp-navy);">No se encontraron choferes</div>
+            </div>
+        }
+        else
+        {
             @foreach (var c in ConductoresFiltrados)
             {
-                <div class="card-lcp" style="margin-bottom: 0; padding: 14px; border-left: 4px solid @(c.TipoConductor == TipoConductor.FlotaLCP ? "var(--lcp-teal)" : "var(--lcp-gold)");">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <div style="width: 40px; height: 40px; border-radius: 12px; background: @(c.TipoConductor == TipoConductor.FlotaLCP ? "var(--lcp-teal-light)" : "var(--lcp-gold-light)"); color: @(c.TipoConductor == TipoConductor.FlotaLCP ? "var(--lcp-teal)" : "var(--lcp-gold)"); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
-                                <i class="fa-solid fa-truck"></i>
-                            </div>
-                            <div>
-                                <div style="font-weight: 800; font-size: 0.92rem; color: var(--lcp-navy);">
-                                    @c.NombreCompleto
-                                </div>
-                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">
-                                    CUIL: @c.CUIL • Patente: <strong style="color: var(--lcp-navy);">@c.PatenteCamion</strong>
-                                </div>
-                            </div>
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid @(c.TipoConductor == TipoConductor.FlotaLCP ? "var(--lcp-teal)" : "var(--lcp-gold)");">
+                    <div class="card-header-clean">
+                        <div>
+                            <div style="font-weight: 800; font-size: 0.92rem; color: var(--lcp-navy);">@c.NombreCompleto</div>
+                            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">CUIL: @c.CUIL · Patente: <strong style="color: var(--lcp-navy);">@c.PatenteCamion</strong></div>
                         </div>
-
-                        <span class="badge-pill" style="background: @GetEstadoBg(c.EstadoPostulacion); color: @GetEstadoColor(c.EstadoPostulacion); font-size: 0.68rem; font-weight: 700;">
+                        <span class="badge-pill @(c.EstadoPostulacion == EstadoPostulacionAlta.Aprobada ? "bg-completada" : c.EstadoPostulacion == EstadoPostulacionAlta.Rechazada ? "bg-cancelada" : "bg-pendiente")" style="font-size: 0.68rem;">
                             @c.EstadoNombre
                         </span>
                     </div>
 
-                    <!-- Meta Details -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.72rem; color: #CBD5E1;">
-                        <div>
-                            <span style="color: #94A3B8;">Tipo:</span>
-                            <strong style="color: #FFFFFF; margin-left: 4px;">@(c.TipoConductor == TipoConductor.FlotaLCP ? "Flota Oficial LCP" : "Chofer Propio")</strong>
-                        </div>
-                        <div>
-                            <span style="color: #94A3B8;">Celular:</span>
-                            <strong style="color: #FFFFFF; margin-left: 4px;">@c.CelularWhatsApp</strong>
-                        </div>
-                        <div>
-                            <span style="color: #94A3B8;">Carga Máx:</span>
-                            <strong style="color: #FFFFFF; margin-left: 4px;">@c.CapacidadCargaKg.ToString("N0") Kg</strong>
-                        </div>
-                        <div>
-                            <span style="color: #94A3B8;">Volumen:</span>
-                            <strong style="color: #FFFFFF; margin-left: 4px;">@c.CapacidadVolumenM3.ToString("N0") m³</strong>
-                        </div>
+                    <div class="info-box-soft" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.74rem; margin-bottom: 10px;">
+                        <div><span style="color: var(--lcp-text-muted);">Flota:</span> <strong>@(c.TipoConductor == TipoConductor.FlotaLCP ? "Flota LCP" : "Propio Cliente")</strong></div>
+                        <div><span style="color: var(--lcp-text-muted);">WhatsApp:</span> <strong>@c.CelularWhatsApp</strong></div>
+                        <div><span style="color: var(--lcp-text-muted);">Carga:</span> <strong>@c.CapacidadCargaKg.ToString("N0") kg</strong></div>
+                        <div><span style="color: var(--lcp-text-muted);">Volumen:</span> <strong>@c.CapacidadVolumenM3.ToString("N0") m³</strong></div>
                         @if (!string.IsNullOrWhiteSpace(c.ClienteRazonSocial))
                         {
-                            <div style="grid-column: span 2;">
-                                <span style="color: #94A3B8;">Empresa Cliente:</span>
-                                <strong style="color: #FFFFFF; margin-left: 4px;">@c.ClienteRazonSocial</strong>
-                            </div>
+                            <div style="grid-column: span 2;"><span style="color: var(--lcp-text-muted);">Empresa:</span> <strong>@c.ClienteRazonSocial</strong></div>
                         }
                     </div>
 
-                    <!-- Pending Approval Actions -->
-                    @if (c.EstadoPostulacion == EstadoPostulacionAlta.PendienteRevision)
-                    {
-                        <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px dashed #E2E8F0; padding-top: 8px;">
-                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => Rechazar(c.Id)" style="border-color: #EF4444; color: #DC2626; padding: 4px 10px; font-size: 0.72rem;">
-                                <i class="fa-solid fa-xmark"></i>
-                                <span>Rechazar</span>
-                            </button>
-                            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => Aprobar(c.Id)" style="padding: 4px 10px; font-size: 0.72rem; background: #059669;">
-                                <i class="fa-solid fa-check"></i>
-                                <span>Aprobar</span>
-                            </button>
-                        </div>
-                    }
+                    <div style="display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => VerDocumentosChofer(c)">
+                            <i class="fa-solid fa-folder-open"></i>
+                            <span>Docs (@c.DocumentosCount)</span>
+                        </button>
+                        @if (c.EstadoPostulacion == EstadoPostulacionAlta.PendienteRevision)
+                        {
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="color: #B91C1C; border-color: #EF9A9A;" @onclick="() => Rechazar(c.Id)">✕</button>
+                            <button type="button" class="btn-lcp-success btn-lcp-sm" @onclick="() => Aprobar(c.Id)">✓ Aprobar</button>
+                        }
+                        @if (c.UsuarioActivo)
+                        {
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="color: #B91C1C; border-color: #EF9A9A;" @onclick="() => DarDeBaja(c.Id)">Baja</button>
+                        }
+                    </div>
                 </div>
             }
-        </div>
+        }
     }
+</div>
 
-    <!-- Modal Nuevo Chofer Flota LCP -->
-    @if (MostrarModalNuevo)
-    {
-        <div class="modal-backdrop-mobile" @onclick="() => MostrarModalNuevo = false">
-            <div class="modal-sheet-mobile" @onclick:stopPropagation>
-                <div class="modal-header-mobile">
-                    <div>
-                        <h3 style="font-weight: 800; font-size: 1.05rem; color: var(--lcp-navy);">Incorporar Chofer a Flota LCP</h3>
-                        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Alta de conductor de la flota oficial</div>
-                    </div>
-                    <button type="button" class="btn-close-modal" @onclick="() => MostrarModalNuevo = false">✕</button>
+@* Modal Alta Operativa Chofer Flota LCP (CrearConductorFlotaDto + 3 documentos) *@
+@if (MostrarModalNuevo)
+{
+    <div class="modal-overlay" @onclick="() => MostrarModalNuevo = false">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Alta Chofer · Flota LCP</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Legajo completo y credenciales automáticas</div>
                 </div>
+                <button type="button" class="btn-close-modal" @onclick="() => MostrarModalNuevo = false">✕</button>
+            </div>
 
-                <div class="modal-body-mobile">
+            <div class="modal-body-scroll">
+                <EditForm Model="@NuevoChofer" OnValidSubmit="GuardarNuevoChofer">
+                    <DataAnnotationsValidator />
+
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div class="form-group-lcp">
-                            <label class="form-label-lcp">Nombre *</label>
-                            <input type="text" class="form-input" @bind="NuevoChofer.Nombre" placeholder="Esteban" />
+                            <label class="form-label-lcp">Nombre(s) *</label>
+                            <InputText class="form-input-lcp" placeholder="Carlos Alberto" @bind-Value="NuevoChofer.Nombre" />
+                            <ValidationMessage For="@(() => NuevoChofer.Nombre)" style="color: #B91C1C; font-size: 0.72rem;" />
                         </div>
                         <div class="form-group-lcp">
-                            <label class="form-label-lcp">Apellido *</label>
-                            <input type="text" class="form-input" @bind="NuevoChofer.Apellido" placeholder="Morales" />
+                            <label class="form-label-lcp">Apellido(s) *</label>
+                            <InputText class="form-input-lcp" placeholder="Fernández" @bind-Value="NuevoChofer.Apellido" />
+                            <ValidationMessage For="@(() => NuevoChofer.Apellido)" style="color: #B91C1C; font-size: 0.72rem;" />
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div class="form-group-lcp">
                             <label class="form-label-lcp">CUIL *</label>
-                            <input type="text" class="form-input" @bind="NuevoChofer.CUIL" placeholder="20-33445566-7" />
+                            <InputText class="form-input-lcp" placeholder="20-31234567-8" @bind-Value="NuevoChofer.CUIL" />
+                            <ValidationMessage For="@(() => NuevoChofer.CUIL)" style="color: #B91C1C; font-size: 0.72rem;" />
                         </div>
                         <div class="form-group-lcp">
-                            <label class="form-label-lcp">Patente Camión *</label>
-                            <input type="text" class="form-input" @bind="NuevoChofer.PatenteCamion" placeholder="AF-123-LP" />
+                            <label class="form-label-lcp">Fecha Nacimiento *</label>
+                            <InputDate class="form-input-lcp" @bind-Value="NuevoChofer.FechaNacimiento" />
                         </div>
                     </div>
 
                     <div class="form-group-lcp">
                         <label class="form-label-lcp">Correo Electrónico *</label>
-                        <input type="email" class="form-input" @bind="NuevoChofer.Email" placeholder="chofer@lcp.com" />
+                        <InputText type="email" class="form-input-lcp" placeholder="chofer.carlos@lcp.com" @bind-Value="NuevoChofer.Email" />
+                        <ValidationMessage For="@(() => NuevoChofer.Email)" style="color: #B91C1C; font-size: 0.72rem;" />
                     </div>
 
                     <div class="form-group-lcp">
                         <label class="form-label-lcp">Celular / WhatsApp *</label>
-                        <input type="tel" class="form-input" @bind="NuevoChofer.CelularWhatsApp" placeholder="2954-555888" />
+                        <InputText class="form-input-lcp" placeholder="2954-556677" @bind-Value="NuevoChofer.CelularWhatsApp" />
+                        <ValidationMessage For="@(() => NuevoChofer.CelularWhatsApp)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Domicilio Real *</label>
+                        <InputText class="form-input-lcp" placeholder="Av. Spinetto 1420" @bind-Value="NuevoChofer.Domicilio" />
+                        <ValidationMessage For="@(() => NuevoChofer.Domicilio)" style="color: #B91C1C; font-size: 0.72rem;" />
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div class="form-group-lcp">
-                            <label class="form-label-lcp">Capacidad (Kg)</label>
-                            <input type="number" class="form-input" @bind="NuevoChofer.CapacidadCargaKg" />
+                            <label class="form-label-lcp">Localidad *</label>
+                            <InputText class="form-input-lcp" @bind-Value="NuevoChofer.Localidad" />
                         </div>
                         <div class="form-group-lcp">
-                            <label class="form-label-lcp">Volumen (m³)</label>
-                            <input type="number" class="form-input" @bind="NuevoChofer.CapacidadVolumenM3" />
+                            <label class="form-label-lcp">Provincia *</label>
+                            <InputText class="form-input-lcp" @bind-Value="NuevoChofer.Provincia" />
                         </div>
                     </div>
 
-                    <button type="button" class="btn-lcp-primary" style="width: 100%; margin-top: 10px;" @onclick="GuardarNuevoChofer" disabled="@IsSaving">
-                        @if (IsSaving)
-                        {
-                            <i class="fa-solid fa-circle-notch fa-spin"></i>
-                            <span>Guardando en API...</span>
-                        }
-                        else
-                        {
-                            <i class="fa-solid fa-truck"></i>
-                            <span>Dar de Alta Chofer</span>
-                        }
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Patente *</label>
+                            <InputText class="form-input-lcp" placeholder="AF 123 CD" style="text-transform: uppercase;" @bind-Value="NuevoChofer.PatenteCamion" />
+                            <ValidationMessage For="@(() => NuevoChofer.PatenteCamion)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Carga (Kg) *</label>
+                            <InputNumber class="form-input-lcp" @bind-Value="NuevoChofer.CapacidadCargaKg" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Volumen (m³) *</label>
+                            <InputNumber class="form-input-lcp" @bind-Value="NuevoChofer.CapacidadVolumenM3" />
+                        </div>
+                    </div>
+
+                    @* Documentación obligatoria equivalente a NuevoChoferFlota.cshtml *@
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 8px;">
+                        <label class="form-label-lcp">1. Licencia Nacional de Conducir / LINTI</label>
+                        <InputFile OnChange="e => ArchivoLicencia = e.File" accept=".pdf,image/*" />
+                        @if (ArchivoLicencia != null) { <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700;">✓ @ArchivoLicencia.Name</div> }
+                    </div>
+
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 8px;">
+                        <label class="form-label-lcp">2. Cédula Verde / Título Camión</label>
+                        <InputFile OnChange="e => ArchivoCedula = e.File" accept=".pdf,image/*" />
+                        @if (ArchivoCedula != null) { <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700;">✓ @ArchivoCedula.Name</div> }
+                    </div>
+
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 14px;">
+                        <label class="form-label-lcp">3. Póliza de Seguro / ART</label>
+                        <InputFile OnChange="e => ArchivoSeguro = e.File" accept=".pdf,image/*" />
+                        @if (ArchivoSeguro != null) { <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700;">✓ @ArchivoSeguro.Name</div> }
+                    </div>
+
+                    <button type="submit" class="btn-lcp-primary" disabled="@IsSaving">
+                        <i class="fa-solid fa-truck"></i>
+                        <span>@(IsSaving ? "Incorporando a Flota..." : "Incorporar a Flota LCP")</span>
                     </button>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@* Modal Legajo Documental del Chofer *@
+@if (ChoferDocsSeleccionado != null)
+{
+    <div class="modal-overlay" @onclick="() => ChoferDocsSeleccionado = null">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Documentación de @ChoferDocsSeleccionado.NombreCompleto</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Patente: @ChoferDocsSeleccionado.PatenteCamion</div>
+                </div>
+                <button type="button" class="btn-close-modal" @onclick="() => ChoferDocsSeleccionado = null">✕</button>
+            </div>
+            <div class="modal-body-scroll">
+                @if (!DocsChofer.Any())
+                {
+                    <div style="font-size: 0.78rem; color: var(--lcp-text-muted); margin-bottom: 12px;">Sin documentos digitales adjuntos aún.</div>
+                }
+                else
+                {
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
+                        @foreach (var d in DocsChofer)
+                        {
+                            var docUrl = LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, d.RutaUrl);
+                            <div class="info-box-soft" style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 800; font-size: 0.78rem; color: var(--lcp-navy);">@LcpDomainHelpers.NombreLegibleDocumento(d.TipoDocumento)</div>
+                                    <div style="font-size: 0.68rem; color: var(--lcp-text-muted);">@d.NombreArchivo</div>
+                                </div>
+                                <a href="@docUrl" target="_blank" class="btn-lcp-outline btn-lcp-sm">Abrir</a>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="info-box-soft" style="background: #FEF5E7;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Adjuntar Nuevo Documento al Legajo</label>
+                        <select class="form-select-lcp" @bind="TipoDocExtraChofer">
+                            <option value="LicenciaConducirLINTI">Licencia / LINTI</option>
+                            <option value="CedulaVerdeCamion">Cédula Camión</option>
+                            <option value="SeguroCamionART">Póliza Seguro / ART</option>
+                        </select>
+                    </div>
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 8px;">
+                        <InputFile OnChange="e => ArchivoExtraChofer = e.File" accept=".pdf,image/*" />
+                    </div>
+                    <button type="button" class="btn-lcp-primary btn-lcp-sm" style="width: 100%;" @onclick="SubirDocumentoExtraChofer" disabled="@(ArchivoExtraChofer == null)">Subir Documento</button>
                 </div>
             </div>
         </div>
-    }
-</div>
+    </div>
+}
 
 @code {
+    private UsuarioDto? CurrentUser;
+    private string? ApiBaseUrl;
     private List<ConductorDetalleDto> Conductores = new();
     private string FiltroTexto = "";
     private TipoConductor? FiltroTipo = null;
@@ -211,124 +283,91 @@
     private bool IsSaving = false;
     private bool MostrarModalNuevo = false;
 
-    private CrearConductorFlotaDto NuevoChofer = new()
+    private IBrowserFile? ArchivoLicencia;
+    private IBrowserFile? ArchivoCedula;
+    private IBrowserFile? ArchivoSeguro;
+
+    private ConductorDetalleDto? ChoferDocsSeleccionado;
+    private List<DocumentoAdjuntoDto> DocsChofer = new();
+    private string TipoDocExtraChofer = "LicenciaConducirLINTI";
+    private IBrowserFile? ArchivoExtraChofer;
+
+    private CrearConductorFlotaDto NuevoChofer = CrearModeloInicial();
+
+    private static CrearConductorFlotaDto CrearModeloInicial() => new()
     {
-        Nombre = "",
-        Apellido = "",
-        CUIL = "",
-        Email = "",
-        CelularWhatsApp = "",
-        PatenteCamion = "",
-        CapacidadCargaKg = 24000,
-        CapacidadVolumenM3 = 85,
-        FechaNacimiento = DateTime.Today.AddYears(-32),
+        CapacidadCargaKg = 15000,
+        CapacidadVolumenM3 = 60,
+        FechaNacimiento = DateTime.Today.AddYears(-30),
         Localidad = "Santa Rosa",
         Provincia = "La Pampa"
     };
 
-    private IEnumerable<ConductorDetalleDto> ConductoresFiltrados
-    {
-        get
-        {
-            var query = Conductores.AsEnumerable();
-            if (FiltroTipo.HasValue)
-            {
-                query = query.Where(c => c.TipoConductor == FiltroTipo.Value);
-            }
-            if (SoloPendientes)
-            {
-                query = query.Where(c => c.EstadoPostulacion == EstadoPostulacionAlta.PendienteRevision);
-            }
-            if (!string.IsNullOrWhiteSpace(FiltroTexto))
-            {
-                var f = FiltroTexto.Trim().ToLowerInvariant();
-                query = query.Where(c => c.NombreCompleto.ToLowerInvariant().Contains(f)
-                                      || c.PatenteCamion.ToLowerInvariant().Contains(f)
-                                      || c.CUIL.Contains(f));
-            }
-            return query;
-        }
-    }
+    private IEnumerable<ConductorDetalleDto> ConductoresFiltrados => Conductores.Where(c =>
+        (!FiltroTipo.HasValue || c.TipoConductor == FiltroTipo.Value) &&
+        (!SoloPendientes || c.EstadoPostulacion == EstadoPostulacionAlta.PendienteRevision) &&
+        (string.IsNullOrWhiteSpace(FiltroTexto)
+            || c.NombreCompleto.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase)
+            || c.PatenteCamion.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase)
+            || c.CUIL.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase)));
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarConductores();
-    }
-
-    private async Task CargarConductores()
-    {
-        IsLoading = true;
-        try
+        CurrentUser = await TokenStorage.GetUserAsync();
+        ApiBaseUrl = await TokenStorage.GetApiBaseUrlAsync();
+        if (LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
         {
-            Conductores = await ApiClient.GetConductoresDetalleAsync();
+            await CargarConductores();
         }
-        catch (Exception ex)
-        {
-            Notifier.Error($"Error al cargar choferes: {ex.Message}");
-        }
-        finally
+        else
         {
             IsLoading = false;
         }
     }
 
-    private async Task Aprobar(int id)
+    private async Task CargarConductores()
     {
-        var ok = await ApiClient.AprobarConductorAsync(id);
-        if (ok)
-        {
-            Notifier.Success("Postulación del chofer aprobada.");
-            await CargarConductores();
-        }
-        else
-        {
-            Notifier.Error("No se pudo aprobar el chofer.");
-        }
-    }
-
-    private async Task Rechazar(int id)
-    {
-        var ok = await ApiClient.RechazarConductorAsync(id);
-        if (ok)
-        {
-            Notifier.Warning("Postulación del chofer rechazada.");
-            await CargarConductores();
-        }
-        else
-        {
-            Notifier.Error("No se pudo rechazar la postulación.");
-        }
+        IsLoading = true;
+        try { Conductores = await ApiClient.GetConductoresDetalleAsync(); }
+        finally { IsLoading = false; }
     }
 
     private async Task GuardarNuevoChofer()
     {
-        if (string.IsNullOrWhiteSpace(NuevoChofer.Nombre) || string.IsNullOrWhiteSpace(NuevoChofer.Apellido) || string.IsNullOrWhiteSpace(NuevoChofer.PatenteCamion) || string.IsNullOrWhiteSpace(NuevoChofer.Email))
-        {
-            Notifier.Warning("Complete nombre, apellido, correo y patente.");
-            return;
-        }
-
         IsSaving = true;
         try
         {
-            var ok = await ApiClient.CrearConductorFlotaAsync(NuevoChofer);
+            NuevoChofer.DocumentosIds.Clear();
+            if (ArchivoLicencia != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoLicencia, "LicenciaConducirLINTI");
+                if (doc != null) NuevoChofer.DocumentosIds.Add(doc.Id);
+            }
+            if (ArchivoCedula != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoCedula, "CedulaVerdeCamion");
+                if (doc != null) NuevoChofer.DocumentosIds.Add(doc.Id);
+            }
+            if (ArchivoSeguro != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoSeguro, "SeguroCamionART");
+                if (doc != null) NuevoChofer.DocumentosIds.Add(doc.Id);
+            }
+
+            var (ok, msg) = await ApiClient.CrearConductorFlotaAsync(NuevoChofer);
             if (ok)
             {
-                Notifier.Success($"Chofer {NuevoChofer.Nombre} incorporado a Flota LCP.");
+                Notifier.Success(msg);
                 MostrarModalNuevo = false;
-                NuevoChofer = new()
-                {
-                    CapacidadCargaKg = 24000,
-                    CapacidadVolumenM3 = 85,
-                    FechaNacimiento = DateTime.Today.AddYears(-32),
-                    Localidad = "Santa Rosa",
-                    Provincia = "La Pampa"
-                };
+                ArchivoLicencia = null;
+                ArchivoCedula = null;
+                ArchivoSeguro = null;
+                NuevoChofer = CrearModeloInicial();
                 await CargarConductores();
             }
             else
             {
-                Notifier.Error("Error al registrar chofer en LCP.Api. Verifique CUIL o patente.");
+                Notifier.Error(msg);
             }
         }
         finally
@@ -337,20 +376,38 @@
         }
     }
 
-    private string GetEstadoColor(EstadoPostulacionAlta estado) => estado switch
+    private async Task VerDocumentosChofer(ConductorDetalleDto c)
     {
-        EstadoPostulacionAlta.Aprobada => "#059669",
-        EstadoPostulacionAlta.PendienteRevision => "#D97706",
-        EstadoPostulacionAlta.Rechazada => "#DC2626",
-        _ => "#64748B"
-    };
+        ChoferDocsSeleccionado = c;
+        ArchivoExtraChofer = null;
+        DocsChofer = await ApiClient.GetDocumentosPorConductorAsync(c.Id);
+    }
 
-    private string GetEstadoBg(EstadoPostulacionAlta estado) => estado switch
+    private async Task SubirDocumentoExtraChofer()
     {
-        EstadoPostulacionAlta.Aprobada => "#0D2E1F",
-        EstadoPostulacionAlta.PendienteRevision => "#33220A",
-        EstadoPostulacionAlta.Rechazada => "#331111",
-        _ => "#182330"
-    };
+        if (ChoferDocsSeleccionado == null || ArchivoExtraChofer == null) return;
+        var doc = await ApiClient.SubirDocumentoAsync(ArchivoExtraChofer, TipoDocExtraChofer, conductorId: ChoferDocsSeleccionado.Id);
+        if (doc != null)
+        {
+            Notifier.Success("Documento adjuntado al legajo del chofer.");
+            ArchivoExtraChofer = null;
+            DocsChofer = await ApiClient.GetDocumentosPorConductorAsync(ChoferDocsSeleccionado.Id);
+            await CargarConductores();
+        }
+    }
+
+    private async Task Aprobar(int id)
+    {
+        if (await ApiClient.AprobarConductorAsync(id)) { Notifier.Success("Chofer aprobado."); await CargarConductores(); }
+    }
+
+    private async Task Rechazar(int id)
+    {
+        if (await ApiClient.RechazarConductorAsync(id)) { Notifier.Warning("Chofer rechazado."); await CargarConductores(); }
+    }
+
+    private async Task DarDeBaja(int id)
+    {
+        if (await ApiClient.DarDeBajaConductorAsync(id)) { Notifier.Warning("Chofer dado de baja."); await CargarConductores(); }
+    }
 }
-

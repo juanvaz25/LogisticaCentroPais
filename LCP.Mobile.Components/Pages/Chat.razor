@@ -3,31 +3,61 @@
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
 @inject ITokenStorage TokenStorage
-@inject UiNotificationService Notifier
+@inject NavigationManager Nav
 
+@* INBOX / CHAT OPERATIVO (PARIDAD CON Inbox/Index.cshtml):
+   Permite ver salas tripartitas (GRP-SOL-{id}) e iniciar chats directos con contactos autorizados. *@
 <div style="display: flex; flex-direction: column; height: 100%; min-height: 72vh;">
     @if (string.IsNullOrWhiteSpace(ConversacionId))
     {
-        <!-- Conversations List View -->
         <div style="display: flex; flex-direction: column; gap: 12px;">
-            <div>
-                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Chat Operativo</h2>
-                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Comunicaciones en tiempo real de operaciones</div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Inbox / Chat</h2>
+                    <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Mensajería operativa en tiempo real</div>
+                </div>
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => MostrarContactos = !MostrarContactos">
+                    <i class="fa-solid fa-address-book"></i>
+                    <span>Contactos</span>
+                </button>
             </div>
+
+            @if (MostrarContactos && Contactos.Any())
+            {
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-gold);">
+                    <div style="font-weight: 800; font-size: 0.82rem; color: var(--lcp-navy); margin-bottom: 8px;">Iniciar Chat Directo</div>
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        @foreach (var u in Contactos)
+                        {
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: space-between;" @onclick="() => AbrirChatDirecto(u)">
+                                <span>@u.NombreCompleto</span>
+                                <span class="badge-pill bg-programada" style="font-size: 0.64rem;">@u.RolNombre</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
 
             @if (IsLoading)
             {
-                <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-                    <div style="font-size: 0.8rem;">Cargando conversaciones...</div>
+                <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                    <div style="font-size: 0.8rem; margin-top: 6px;">Cargando conversaciones...</div>
+                </div>
+            }
+            else if (!Conversaciones.Any())
+            {
+                <div class="card-lcp" style="text-align: center; padding: 28px;">
+                    <i class="fa-solid fa-comments" style="font-size: 2rem; color: var(--lcp-text-muted); margin-bottom: 8px;"></i>
+                    <div style="font-weight: 800; color: var(--lcp-navy);">No hay conversaciones todavía</div>
                 </div>
             }
             else
             {
                 @foreach (var c in Conversaciones)
                 {
-                    <a href="/chat/@c.ConversacionId" class="card-lcp" style="text-decoration: none; padding: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px;">
-                        <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--lcp-teal), var(--lcp-navy)); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">
+                    <a href="/chat/@c.ConversacionId" class="card-lcp" style="text-decoration: none; padding: 12px 14px; margin-bottom: 0; display: flex; align-items: center; gap: 12px;">
+                        <div style="width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--lcp-teal), var(--lcp-navy)); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;">
                             <i class="fa-solid fa-comments"></i>
                         </div>
                         <div style="flex: 1; min-width: 0;">
@@ -35,15 +65,17 @@
                                 <div style="font-weight: 800; font-size: 0.88rem; color: var(--lcp-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                     @c.Titulo
                                 </div>
-                                <span style="font-size: 0.65rem; color: #94A3B8;">@c.HoraUltimoMensaje</span>
+                                <span style="font-size: 0.66rem; color: var(--lcp-text-muted);">@c.HoraUltimoMensaje</span>
                             </div>
-                            <div style="font-size: 0.72rem; color: var(--lcp-teal); margin-bottom: 3px;">
-                                @c.Subtitulo
-                            </div>
-                            <div style="font-size: 0.75rem; color: var(--lcp-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            <div style="font-size: 0.72rem; color: var(--lcp-teal); font-weight: 700;">@c.Subtitulo</div>
+                            <div style="font-size: 0.74rem; color: var(--lcp-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                 @c.UltimoMensaje
                             </div>
                         </div>
+                        @if (c.MensajesNoLeidos > 0)
+                        {
+                            <span class="badge-pill bg-pendiente" style="font-size: 0.66rem;">@c.MensajesNoLeidos</span>
+                        }
                     </a>
                 }
             }
@@ -51,62 +83,47 @@
     }
     else
     {
-        <!-- Chat Inside Messages Thread View -->
         <div style="display: flex; flex-direction: column; flex: 1; height: 100%;">
-            <!-- Thread Top Bar -->
-            <div style="display: flex; align-items: center; gap: 10px; background: var(--lcp-surface); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--lcp-border); margin-bottom: 10px;">
-                <a href="/chat" class="header-btn" style="background: #182330; color: #FFFFFF; text-decoration: none;">
+            <div class="card-lcp" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 10px;">
+                <a href="/chat" class="btn-lcp-outline btn-lcp-sm" style="padding: 6px 10px;">
                     <i class="fa-solid fa-chevron-left"></i>
                 </a>
-                <div style="flex: 1;">
-                    <div style="font-weight: 800; font-size: 0.88rem; color: #FFFFFF;">
-                        Operación @ConversacionId.Replace("solicitud_", "SOL-2026-")
+                <div style="flex: 1; min-width: 0;">
+                    <div style="font-weight: 800; font-size: 0.9rem; color: var(--lcp-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        @ConversacionId
                     </div>
-                    <div style="font-size: 0.68rem; color: #10B981; display: flex; align-items: center; gap: 4px;">
-                        <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
-                        Canal Tripartito Activo
+                    <div style="font-size: 0.68rem; color: var(--lcp-success); font-weight: 700;">
+                        ● Canal Operativo LCP
                     </div>
                 </div>
             </div>
 
-            <!-- Messages Scroll Area -->
-            <div style="flex: 1; overflow-y: auto; padding: 10px 4px; display: flex; flex-direction: column; gap: 10px; max-height: 52vh;">
+            <div style="flex: 1; overflow-y: auto; padding: 8px 4px; display: flex; flex-direction: column; gap: 10px; max-height: 55vh;">
                 @foreach (var msg in Mensajes)
                 {
                     var esMio = CurrentUser != null && msg.RemitenteUsuarioId == CurrentUser.Id;
                     <div style="display: flex; flex-direction: column; align-items: @(esMio ? "flex-end" : "flex-start");">
-                        <div style="font-size: 0.65rem; color: #64748B; margin-bottom: 2px; padding: 0 4px;">
+                        <div style="font-size: 0.66rem; color: var(--lcp-text-muted); margin-bottom: 2px; padding: 0 4px;">
                             <strong>@msg.RemitenteNombre</strong> (@msg.RemitenteRol)
                         </div>
-
-                        <div style="@(esMio
-                                        ? "background: linear-gradient(135deg, var(--lcp-teal), var(--lcp-navy-dark)); color: white; border-bottom-right-radius: 4px;"
-                                        : "background: var(--lcp-surface-elevated); color: #F1F5F9; border: 1px solid var(--lcp-border); border-bottom-left-radius: 4px;")
-                                    border-radius: 16px; padding: 10px 14px; max-width: 82%; box-shadow: var(--shadow-sm); font-size: 0.85rem;">
-
+                        <div style="@(esMio ? "background: linear-gradient(135deg, #28536B, #162E3B); color: #FFFFFF; border-bottom-right-radius: 4px;" : "background: #FFFFFF; color: #192A33; border: 1px solid #DDD7CD; border-bottom-left-radius: 4px;") border-radius: 14px; padding: 10px 13px; max-width: 82%; box-shadow: var(--shadow-sm); font-size: 0.84rem;">
                             @if (msg.EsIncidenteRuta)
                             {
-                                <div style="display: inline-flex; align-items: center; gap: 4px; background: rgba(239, 68, 68, 0.15); color: @(esMio ? "#FEF2F2" : "#DC2626"); font-weight: 700; font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; margin-bottom: 4px;">
-                                    <i class="fa-solid fa-triangle-exclamation"></i>
-                                    <span>INCIDENTE EN RUTA</span>
+                                <div style="background: #FEE2E2; color: #991B1B; font-weight: 800; font-size: 0.66rem; padding: 2px 6px; border-radius: 4px; margin-bottom: 4px; display: inline-block;">
+                                    ⚠️ INCIDENTE EN RUTA
                                 </div>
                             }
-
                             <div>@msg.TextoMensaje</div>
-
-                            <div style="font-size: 0.6rem; text-align: right; margin-top: 4px; opacity: 0.75;">
-                                @msg.HoraFormateada
-                            </div>
+                            <div style="font-size: 0.62rem; text-align: right; margin-top: 4px; opacity: 0.78;">@msg.HoraFormateada</div>
                         </div>
                     </div>
                 }
             </div>
 
-            <!-- Bottom Sticky Input Bar -->
             <div style="margin-top: auto; padding-top: 10px;">
                 <form @onsubmit="EnviarMensaje" style="display: flex; gap: 8px;">
-                    <input type="text" class="form-input-lcp" placeholder="Escribe un mensaje operativo..." @bind="NuevoTextoMensaje" style="flex: 1;" />
-                    <button type="submit" class="btn-lcp-gold" style="width: 48px; height: 48px; border-radius: var(--radius-md); padding: 0;" disabled="@string.IsNullOrWhiteSpace(NuevoTextoMensaje)">
+                    <input type="text" class="form-input-lcp" placeholder="Escribe un mensaje..." @bind="NuevoTextoMensaje" style="flex: 1;" />
+                    <button type="submit" class="btn-lcp-gold" style="width: 48px; height: 46px; padding: 0;" disabled="@string.IsNullOrWhiteSpace(NuevoTextoMensaje)">
                         <i class="fa-solid fa-paper-plane"></i>
                     </button>
                 </form>
@@ -119,9 +136,11 @@
     [Parameter] public string? ConversacionId { get; set; }
 
     private List<ConversacionResumenDto> Conversaciones = new();
+    private List<UsuarioDto> Contactos = new();
     private List<MensajeChatDto> Mensajes = new();
     private UsuarioDto? CurrentUser;
     private string NuevoTextoMensaje = string.Empty;
+    private bool MostrarContactos = false;
     private bool IsLoading = true;
 
     protected override async Task OnParametersSetAsync()
@@ -137,17 +156,31 @@
         {
             if (string.IsNullOrWhiteSpace(ConversacionId))
             {
-                Conversaciones = await ApiClient.GetConversacionesChatAsync();
+                var tConv = ApiClient.GetConversacionesChatAsync();
+                var tCont = ApiClient.GetContactosChatAsync();
+                await Task.WhenAll(tConv, tCont);
+                Conversaciones = tConv.Result;
+                Contactos = tCont.Result;
             }
             else
             {
                 Mensajes = await ApiClient.GetHistorialChatAsync(ConversacionId);
+                await ApiClient.MarcarMensajesLeidosAsync(ConversacionId);
             }
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    private void AbrirChatDirecto(UsuarioDto contacto)
+    {
+        if (CurrentUser == null) return;
+        int minId = Math.Min(CurrentUser.Id, contacto.Id);
+        int maxId = Math.Max(CurrentUser.Id, contacto.Id);
+        MostrarContactos = false;
+        Nav.NavigateTo($"/chat/PRIV-{minId}-{maxId}");
     }
 
     private async Task EnviarMensaje()
@@ -158,17 +191,15 @@
         var texto = NuevoTextoMensaje.Trim();
         NuevoTextoMensaje = string.Empty;
 
-        var dto = new EnviarMensajeDto
+        var enviado = await ApiClient.EnviarMensajeChatAsync(new EnviarMensajeDto
         {
             ConversacionId = ConversacionId,
             TextoMensaje = texto
-        };
+        });
 
-        var enviado = await ApiClient.EnviarMensajeChatAsync(dto);
         if (enviado != null)
         {
             Mensajes.Add(enviado);
         }
     }
 }
-

@@ -1,27 +1,17 @@
 @inherits LayoutComponentBase
-@inject NavigationManager Nav
 @inject ITokenStorage TokenStorage
+@inject NavigationManager Nav
 @inject UiNotificationService Notifier
 @implements IDisposable
 
-<div class="mobile-viewport-container">
-    <div class="mobile-phone-frame">
-        <div class="phone-notch-bar">
-            <span>09:41</span>
-            <div class="phone-island"></div>
-            <div style="display: flex; gap: 6px;">
-                <i class="fa-solid fa-signal" style="font-size: 10px;"></i>
-                <i class="fa-solid fa-wifi" style="font-size: 10px;"></i>
-                <i class="fa-solid fa-battery-full" style="font-size: 10px;"></i>
-            </div>
-        </div>
-
+<div class="mobile-viewport" @ontouchstart="HandleUserInteraction" @onmousedown="HandleUserInteraction" @onkeydown="HandleUserInteraction">
+    <div class="mobile-frame">
         @if (!IsIntroOrLandingPage && !IsAuthPage)
         {
-            <MobileHeader />
+            <MobileHeader ShowBackButton="@IsSubPage" OnBackClick="@HandleBack" />
         }
 
-        <main class="mobile-body @(IsIntroOrLandingPage ? "mobile-body-intro" : "")">
+        <main class="@(IsIntroOrLandingPage || IsAuthPage ? "mobile-main-fullscreen" : "mobile-main")">
             @Body
         </main>
 
@@ -36,66 +26,95 @@
 
 @code {
     private bool IsAuthenticated = false;
-    private System.Threading.Timer? _sessionCheckTimer;
-
-    private bool IsAuthPage => Nav.Uri.ToLowerInvariant().Contains("/login");
-    private bool IsIntroOrLandingPage
-    {
-        get
-        {
-            var path = new Uri(Nav.Uri).AbsolutePath.ToLowerInvariant();
-            return path == "/" || path == "/home/landing" || path.Contains("/intro") || path.Contains("/landing");
-        }
-    }
+    private bool IsAuthPage = false;
+    private bool IsIntroOrLandingPage = false;
+    private bool IsSubPage = false;
+    private System.Threading.Timer? _inactivityTimer;
 
     protected override async Task OnInitializedAsync()
     {
-        Nav.LocationChanged += async (s, e) =>
-        {
-            await CheckSession();
-            await InvokeAsync(StateHasChanged);
-        };
+        await CheckNavigationStateAsync();
+        Nav.LocationChanged += OnLocationChanged;
+        TokenStorage.OnChange += OnStorageChanged;
 
-        await CheckSession();
-
-        // Chequeo periódico cada 30 segundos para detectar expiración de sesión por inactividad
-        _sessionCheckTimer = new System.Threading.Timer(async _ =>
+        _inactivityTimer = new System.Threading.Timer(async _ =>
         {
-            await InvokeAsync(async () =>
+            try
             {
-                await CheckSession();
-                StateHasChanged();
-            });
+                if (IsAuthenticated && await TokenStorage.IsTokenExpiredAsync())
+                {
+                    await TokenStorage.ClearTokenAsync();
+                    await InvokeAsync(() =>
+                    {
+                        Notifier.Warning("Sesión cerrada automáticamente por inactividad o expiración.");
+                        Nav.NavigateTo("/login", replace: true);
+                    });
+                }
+            }
+            catch { }
         }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
 
-    private async Task CheckSession()
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        var path = new Uri(Nav.Uri).AbsolutePath.ToLowerInvariant();
-        var isAuth = await TokenStorage.IsAuthenticatedAsync();
-        IsAuthenticated = isAuth;
-
-        // Rutas públicas: no requieren autenticación
-        if (path == "/" || path.Contains("/login") || path.Contains("/intro") || path.Contains("/landing"))
+        _ = InvokeAsync(async () =>
         {
-            return;
+            await TokenStorage.TouchActivityAsync();
+            await CheckNavigationStateAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void OnStorageChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await CheckNavigationStateAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task CheckNavigationStateAsync()
+    {
+        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').ToLowerInvariant().Split('?')[0];
+        IsIntroOrLandingPage = path == "/" || path == "/intro";
+        IsAuthPage = path == "/login";
+        IsSubPage = path.Contains("/nueva") || path.Contains("/solicitudes/") || path.Contains("/chat/") || path.Contains("/hoja-de-ruta/");
+
+        if (TokenStorage.CheckAndClearSessionExpired())
+        {
+            Notifier.Warning("Tu sesión ha expirado. Iniciá sesión nuevamente.");
         }
 
-        // Si intenta entrar a una pantalla protegida
-        if (!isAuth)
-        {
-            // Solo si realmente se venció una sesión activa previa
-            if (TokenStorage.CheckAndClearSessionExpired())
-            {
-                Notifier.Warning("Sesión vencida tras 30 minutos de inactividad. Por favor inicie sesión nuevamente.");
-            }
+        IsAuthenticated = await TokenStorage.IsAuthenticatedAsync();
 
-            Nav.NavigateTo("/login");
+        if (!IsAuthenticated && !IsAuthPage && !IsIntroOrLandingPage)
+        {
+            Nav.NavigateTo("/login", replace: true);
         }
+    }
+
+    private void HandleUserInteraction()
+    {
+        if (IsAuthenticated)
+        {
+            _ = TokenStorage.TouchActivityAsync();
+        }
+    }
+
+    private void HandleBack()
+    {
+        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').ToLowerInvariant();
+        if (path.Contains("/solicitudes/")) Nav.NavigateTo("/solicitudes");
+        else if (path.Contains("/chat/")) Nav.NavigateTo("/chat");
+        else if (path.Contains("/hoja-de-ruta")) Nav.NavigateTo("/hoja-de-ruta");
+        else Nav.NavigateTo("/home");
     }
 
     public void Dispose()
     {
-        _sessionCheckTimer?.Dispose();
+        Nav.LocationChanged -= OnLocationChanged;
+        TokenStorage.OnChange -= OnStorageChanged;
+        _inactivityTimer?.Dispose();
     }
 }

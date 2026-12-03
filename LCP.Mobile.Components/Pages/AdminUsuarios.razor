@@ -1,306 +1,386 @@
 @page "/admin/usuarios"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject UiNotificationService Notifier
-@inject NavigationManager Nav
 
-<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-    <!-- Title & Action -->
-    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-        <div>
-            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Usuarios del Sistema</h2>
-            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Personal LCP, Clientes y Choferes</div>
-        </div>
-        <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => MostrarModalNuevo = true" style="padding: 6px 12px; font-size: 0.75rem;">
-            <i class="fa-solid fa-user-plus"></i>
-            <span>Nuevo</span>
-        </button>
-    </div>
-
-    <!-- Search Input -->
-    <div style="position: relative;">
-        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 12px; color: #94A3B8; font-size: 0.85rem;"></i>
-        <input type="text" class="form-input" style="padding-left: 36px;" placeholder="Buscar por nombre o correo..." @bind="FiltroTexto" @bind:event="oninput" />
-    </div>
-
-    <!-- Role Filter Chips -->
-    <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
-        <button type="button" class="badge-pill @(FiltroRol == null ? "active-chip" : "inactive-chip")" @onclick="() => FiltroRol = null">
-            Todos (@Usuarios.Count)
-        </button>
-        <button type="button" class="badge-pill @(FiltroRol == RolUsuario.Operador ? "active-chip" : "inactive-chip")" @onclick="() => FiltroRol = RolUsuario.Operador">
-            Operadores
-        </button>
-        <button type="button" class="badge-pill @(FiltroRol == RolUsuario.Auditor ? "active-chip" : "inactive-chip")" @onclick="() => FiltroRol = RolUsuario.Auditor">
-            Auditores
-        </button>
-        <button type="button" class="badge-pill @(FiltroRol == RolUsuario.Cliente ? "active-chip" : "inactive-chip")" @onclick="() => FiltroRol = RolUsuario.Cliente">
-            Clientes
-        </button>
-        <button type="button" class="badge-pill @(FiltroRol == RolUsuario.Conductor ? "active-chip" : "inactive-chip")" @onclick="() => FiltroRol = RolUsuario.Conductor">
-            Choferes
-        </button>
-    </div>
-
-    @if (IsLoading)
+@* GESTIÓN DE PERSONAL INTERNO / RRHH (ROL: Administrador):
+   Paridad 1:1 con Admin/Usuarios.cshtml y Admin/NuevoPersonal.cshtml (LCP.Web).
+   Utiliza CrearPersonalDto con todos los campos obligatorios de legajo, emergencia,
+   modalidad de contratación y subida digital de DNI y CV para evitar errores de validación en API/BD. *@
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px;">
+    @if (!LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
     {
-        <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.8rem;">Cargando usuarios desde LCP.Api...</div>
-        </div>
-    }
-    else if (!UsuariosFiltrados.Any())
-    {
-        <div class="card-lcp" style="text-align: center; padding: 30px;">
-            <i class="fa-solid fa-users-slash" style="font-size: 2rem; color: #CBD5E1; margin-bottom: 8px;"></i>
-            <div style="font-weight: 700; color: var(--lcp-navy);">No se encontraron usuarios</div>
-            <div style="font-size: 0.75rem; color: var(--lcp-text-muted);">Prueba con otros términos de búsqueda.</div>
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Acceso Exclusivo Administrador</div>
         </div>
     }
     else
     {
-        <!-- List of Users -->
-        <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Personal Interno LCP</h2>
+                <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Legajos RRHH, accesos y verificación por email</div>
+            </div>
+            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => MostrarModalNuevo = true">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Nuevo Personal</span>
+            </button>
+        </div>
+
+        <div style="position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 13px; top: 13px; color: var(--lcp-text-muted); font-size: 0.85rem;"></i>
+            <input type="text" class="form-input-lcp" style="padding-left: 36px; font-size: 0.86rem;" placeholder="Buscar por nombre, DNI o correo..." @bind="FiltroTexto" @bind:event="oninput" />
+        </div>
+
+        <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+            <button type="button" class="badge-pill @(FiltroRol == null ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroRol = null">Todos (@Usuarios.Count)</button>
+            <button type="button" class="badge-pill @(FiltroRol == RolUsuario.Operador ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroRol = RolUsuario.Operador">Operadores</button>
+            <button type="button" class="badge-pill @(FiltroRol == RolUsuario.Auditor ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroRol = RolUsuario.Auditor">Auditores</button>
+            <button type="button" class="badge-pill @(FiltroRol == RolUsuario.Conductor ? "active-chip" : "inactive-chip")" style="cursor: pointer;" @onclick="() => FiltroRol = RolUsuario.Conductor">Conductores</button>
+        </div>
+
+        @if (IsLoading)
+        {
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando personal...</div>
+            </div>
+        }
+        else if (!UsuariosFiltrados.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 28px;">
+                <div style="font-weight: 800; color: var(--lcp-navy);">No se encontraron colaboradores</div>
+            </div>
+        }
+        else
+        {
             @foreach (var user in UsuariosFiltrados)
             {
-                <div class="card-lcp" style="margin-bottom: 0; padding: 14px; border-left: 4px solid @GetRolColor(user.Rol);">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <div style="width: 40px; height: 40px; border-radius: 12px; background: @GetRolBg(user.Rol); color: @GetRolColor(user.Rol); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">
-                                @GetInitials(user.NombreCompleto)
-                            </div>
-                            <div>
-                                <div style="font-weight: 800; font-size: 0.92rem; color: var(--lcp-navy);">
-                                    @user.NombreCompleto
-                                </div>
-                                <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">
-                                    @user.Email
-                                </div>
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid @GetRolColor(user.Rol);">
+                    <div class="card-header-clean">
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 800; font-size: 0.92rem; color: var(--lcp-navy);">@user.NombreCompleto</div>
+                            <div style="font-size: 0.72rem; color: var(--lcp-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                @user.Email @(string.IsNullOrWhiteSpace(user.Dni) ? "" : $"· DNI {user.Dni}")
                             </div>
                         </div>
-
-                        <span class="badge-pill" style="background: @GetRolBg(user.Rol); color: @GetRolColor(user.Rol); font-size: 0.68rem; font-weight: 700;">
-                            @user.RolNombre
-                        </span>
+                        <span class="badge-pill @GetRolBadgeClass(user.Rol)" style="font-size: 0.68rem;">@user.RolNombre</span>
                     </div>
 
-                    <!-- Meta Details -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.72rem; color: #CBD5E1;">
+                    <div class="info-box-soft" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.74rem; margin-bottom: 10px;">
+                        <div><span style="color: var(--lcp-text-muted);">Tel:</span> <strong>@(string.IsNullOrWhiteSpace(user.Telefono) ? "S/D" : user.Telefono)</strong></div>
                         <div>
-                            <span style="color: #94A3B8;">Teléfono:</span>
-                            <strong style="color: #FFFFFF; margin-left: 4px;">@(string.IsNullOrWhiteSpace(user.Telefono) ? "S/D" : user.Telefono)</strong>
+                            <span style="color: var(--lcp-text-muted);">Estado:</span>
+                            <strong style="color: @(user.Activo ? "#1B5E20" : "#B91C1C");">@(user.Activo ? "● Activo" : "● Inactivo")</strong>
                         </div>
-                        <div>
-                            <span style="color: #94A3B8;">Estado:</span>
-                            @if (user.Activo)
-                            {
-                                <span style="color: #10B981; font-weight: 700; margin-left: 4px;">● Activo</span>
-                            }
-                            else
-                            {
-                                <span style="color: #EF4444; font-weight: 700; margin-left: 4px;">● Inactivo</span>
-                            }
-                        </div>
-                        @if (!string.IsNullOrWhiteSpace(user.EmpresaRazonSocial))
+                        @if (!string.IsNullOrWhiteSpace(user.PuestoCargo))
                         {
-                            <div style="grid-column: span 2;">
-                                <span style="color: #94A3B8;">Empresa:</span>
-                                <strong style="color: #FFFFFF; margin-left: 4px;">@user.EmpresaRazonSocial</strong>
-                            </div>
+                            <div style="grid-column: span 2;"><span style="color: var(--lcp-text-muted);">Cargo:</span> <strong>@user.PuestoCargo</strong></div>
                         }
                     </div>
 
-                    <!-- Action Buttons -->
-                    <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <div style="display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => UsuarioLegajo = user">
+                            <i class="fa-solid fa-id-card"></i>
+                            <span>Legajo</span>
+                        </button>
                         @if (!user.EmailConfirmado)
                         {
-                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => ReenviarEmail(user.Id)" style="padding: 4px 8px; font-size: 0.7rem; border-color: #F59E0B; color: #D97706;">
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="border-color: #FCD34D; color: #92400E;" @onclick="() => ReenviarEmail(user.Id)">
                                 <i class="fa-solid fa-paper-plane"></i>
-                                <span>Reenviar Mail</span>
+                                <span>Reenviar</span>
                             </button>
                         }
-
                         @if (user.Rol != RolUsuario.Administrador)
                         {
-                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => ToggleEstado(user)" style="padding: 4px 8px; font-size: 0.7rem; border-color: @(user.Activo ? "#EF4444" : "#10B981"); color: @(user.Activo ? "#DC2626" : "#059669");">
-                                <i class="fa-solid @(user.Activo ? "fa-user-slash" : "fa-user-check")"></i>
-                                <span>@(user.Activo ? "Desactivar" : "Activar")</span>
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="border-color: @(user.Activo ? "#EF9A9A" : "#A5D6A7"); color: @(user.Activo ? "#B91C1C" : "#1B5E20");" @onclick="() => ToggleEstado(user)">
+                                @(user.Activo ? "Desactivar" : "Activar")
                             </button>
                         }
                     </div>
                 </div>
             }
-        </div>
-    }
-
-    <!-- Modal Nuevo Usuario / Personal -->
-    @if (MostrarModalNuevo)
-    {
-        <div class="modal-backdrop-mobile" @onclick="() => MostrarModalNuevo = false">
-            <div class="modal-sheet-mobile" @onclick:stopPropagation>
-                <div class="modal-header-mobile">
-                    <div>
-                        <h3 style="font-weight: 800; font-size: 1.05rem; color: var(--lcp-navy);">Incorporar Nuevo Personal</h3>
-                        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Creación de usuario en el sistema LCP</div>
-                    </div>
-                    <button type="button" class="btn-close-modal" @onclick="() => MostrarModalNuevo = false">✕</button>
-                </div>
-
-                <div class="modal-body-mobile">
-                    <div class="form-group-lcp">
-                        <label class="form-label-lcp">Nombre *</label>
-                        <input type="text" class="form-input" @bind="NuevoUsuario.Nombre" placeholder="Ej. Martín" />
-                    </div>
-
-                    <div class="form-group-lcp">
-                        <label class="form-label-lcp">Apellido *</label>
-                        <input type="text" class="form-input" @bind="NuevoUsuario.Apellido" placeholder="Ej. Benítez" />
-                    </div>
-
-                    <div class="form-group-lcp">
-                        <label class="form-label-lcp">Correo Electrónico *</label>
-                        <input type="email" class="form-input" @bind="NuevoUsuario.Email" placeholder="usuario@lcp.com" />
-                    </div>
-
-                    <div class="form-group-lcp">
-                        <label class="form-label-lcp">Teléfono Celular</label>
-                        <input type="tel" class="form-input" @bind="NuevoUsuario.Telefono" placeholder="2954-123456" />
-                    </div>
-
-                    <div class="form-group-lcp">
-                        <label class="form-label-lcp">Rol en LCP *</label>
-                        <select class="form-input" @bind="NuevoUsuario.Rol">
-                            <option value="@RolUsuario.Operador">Operador (Patio y Dársenas)</option>
-                            <option value="@RolUsuario.Auditor">Auditor (Finanzas y Alquileres)</option>
-                            <option value="@RolUsuario.Administrador">Administrador</option>
-                        </select>
-                    </div>
-
-                    <button type="button" class="btn-lcp-primary" style="width: 100%; margin-top: 10px;" @onclick="GuardarNuevoUsuario" disabled="@IsSaving">
-                        @if (IsSaving)
-                        {
-                            <i class="fa-solid fa-circle-notch fa-spin"></i>
-                            <span>Guardando en API...</span>
-                        }
-                        else
-                        {
-                            <i class="fa-solid fa-check"></i>
-                            <span>Crear Usuario</span>
-                        }
-                    </button>
-                </div>
-            </div>
-        </div>
+        }
     }
 </div>
 
+@* Modal Alta Personal Interno (CrearPersonalDto completo con DNI y CV) *@
+@if (MostrarModalNuevo)
+{
+    <div class="modal-overlay" @onclick="() => MostrarModalNuevo = false">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Alta Personal Interno · RRHH</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Envío automático de verificación y clave por correo</div>
+                </div>
+                <button type="button" class="btn-close-modal" @onclick="() => MostrarModalNuevo = false">✕</button>
+            </div>
+
+            <div class="modal-body-scroll">
+                <EditForm Model="@NuevoPersonal" OnValidSubmit="GuardarNuevoPersonal">
+                    <DataAnnotationsValidator />
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Nombre(s) *</label>
+                            <InputText class="form-input-lcp" placeholder="Juan Martín" @bind-Value="NuevoPersonal.Nombre" />
+                            <ValidationMessage For="@(() => NuevoPersonal.Nombre)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Apellido(s) *</label>
+                            <InputText class="form-input-lcp" placeholder="Rossi" @bind-Value="NuevoPersonal.Apellido" />
+                            <ValidationMessage For="@(() => NuevoPersonal.Apellido)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">DNI / CUIL *</label>
+                            <InputText class="form-input-lcp" placeholder="38.123.456" @bind-Value="NuevoPersonal.Dni" />
+                            <ValidationMessage For="@(() => NuevoPersonal.Dni)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Fecha Nacimiento *</label>
+                            <InputDate class="form-input-lcp" @bind-Value="NuevoPersonal.FechaNacimiento" />
+                        </div>
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Estado Civil</label>
+                        <select class="form-select-lcp" @bind="NuevoPersonal.EstadoCivil">
+                            <option value="Soltero/a">Soltero/a</option>
+                            <option value="Casado/a">Casado/a</option>
+                            <option value="Conviviente / Unión Convivencial">Conviviente / Unión Convivencial</option>
+                            <option value="Divorciado/a">Divorciado/a</option>
+                            <option value="Viudo/a">Viudo/a</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Correo Electrónico Único *</label>
+                        <InputText type="email" class="form-input-lcp" placeholder="jrossi@lcp.com" @bind-Value="NuevoPersonal.Email" />
+                        <ValidationMessage For="@(() => NuevoPersonal.Email)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Teléfono / WhatsApp *</label>
+                        <InputText class="form-input-lcp" placeholder="2954-551122" @bind-Value="NuevoPersonal.Telefono" />
+                        <ValidationMessage For="@(() => NuevoPersonal.Telefono)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Domicilio Real *</label>
+                        <InputText class="form-input-lcp" placeholder="Av. Spinetto 1450" @bind-Value="NuevoPersonal.Direccion" />
+                        <ValidationMessage For="@(() => NuevoPersonal.Direccion)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 0.7fr; gap: 6px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Localidad *</label>
+                            <InputText class="form-input-lcp" @bind-Value="NuevoPersonal.Localidad" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Provincia *</label>
+                            <InputText class="form-input-lcp" @bind-Value="NuevoPersonal.Provincia" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">C.P.</label>
+                            <InputText class="form-input-lcp" @bind-Value="NuevoPersonal.CodigoPostal" />
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Contacto Emergencia *</label>
+                            <InputText class="form-input-lcp" placeholder="María Rossi (Madre)" @bind-Value="NuevoPersonal.ContactoEmergenciaNombre" />
+                            <ValidationMessage For="@(() => NuevoPersonal.ContactoEmergenciaNombre)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Tel. Emergencia *</label>
+                            <InputText class="form-input-lcp" placeholder="2954-442233" @bind-Value="NuevoPersonal.ContactoEmergenciaTelefono" />
+                            <ValidationMessage For="@(() => NuevoPersonal.ContactoEmergenciaTelefono)" style="color: #B91C1C; font-size: 0.72rem;" />
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Rol en Plataforma *</label>
+                            <select class="form-select-lcp" @bind="NuevoPersonal.Rol">
+                                <option value="@RolUsuario.Operador">Operador</option>
+                                <option value="@RolUsuario.Auditor">Auditor</option>
+                                <option value="@RolUsuario.Administrador">Administrador</option>
+                            </select>
+                        </div>
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Fecha de Ingreso *</label>
+                            <InputDate class="form-input-lcp" @bind-Value="NuevoPersonal.FechaIngreso" />
+                        </div>
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Puesto / Cargo Asignado *</label>
+                        <InputText class="form-input-lcp" placeholder="Operador de Patio / Supervisor" @bind-Value="NuevoPersonal.PuestoCargo" />
+                        <ValidationMessage For="@(() => NuevoPersonal.PuestoCargo)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Modalidad de Contratación</label>
+                        <select class="form-select-lcp" @bind="NuevoPersonal.ModalidadContratacion">
+                            <option value="Tiempo Indeterminado (Efectivo)">Tiempo Indeterminado (Efectivo)</option>
+                            <option value="Plazo Fijo / Eventual">Plazo Fijo / Eventual</option>
+                            <option value="Pasantía Universitaria">Pasantía Universitaria</option>
+                            <option value="Prestación de Servicios">Prestación de Servicios</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Observaciones del Legajo</label>
+                        <InputTextArea rows="2" class="form-textarea-lcp" @bind-Value="NuevoPersonal.ObservacionesLegajo" />
+                    </div>
+
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 10px;">
+                        <label class="form-label-lcp">DNI Digitalizado (Imagen o PDF)</label>
+                        <InputFile OnChange="e => ArchivoDni = e.File" accept=".pdf,image/*" />
+                        @if (ArchivoDni != null) { <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700;">✓ @ArchivoDni.Name</div> }
+                    </div>
+
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 14px;">
+                        <label class="form-label-lcp">Currículum Vitae / CV (PDF o Imagen)</label>
+                        <InputFile OnChange="e => ArchivoCv = e.File" accept=".pdf,image/*" />
+                        @if (ArchivoCv != null) { <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700;">✓ @ArchivoCv.Name</div> }
+                    </div>
+
+                    <button type="submit" class="btn-lcp-primary" disabled="@IsSaving">
+                        <i class="fa-solid fa-check"></i>
+                        <span>@(IsSaving ? "Registrando Personal..." : "Incorporar Personal y Enviar Correo")</span>
+                    </button>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@* Modal Ficha de Legajo RRHH *@
+@if (UsuarioLegajo != null)
+{
+    <div class="modal-overlay" @onclick="() => UsuarioLegajo = null">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Legajo de @UsuarioLegajo.NombreCompleto</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@UsuarioLegajo.RolNombre · @(UsuarioLegajo.PuestoCargo ?? "Personal")</div>
+                </div>
+                <button type="button" class="btn-close-modal" @onclick="() => UsuarioLegajo = null">✕</button>
+            </div>
+            <div class="modal-body-scroll" style="font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;">
+                <div class="info-box-soft"><strong>DNI:</strong> @(UsuarioLegajo.Dni ?? "-") · <strong>Nac:</strong> @(UsuarioLegajo.FechaNacimiento?.ToString("dd/MM/yyyy") ?? "-")</div>
+                <div class="info-box-soft"><strong>Domicilio:</strong> @(UsuarioLegajo.Direccion ?? "-"), @(UsuarioLegajo.Localidad ?? "-") (@(UsuarioLegajo.Provincia ?? "-"))</div>
+                <div class="info-box-soft"><strong>Emergencia:</strong> @(UsuarioLegajo.ContactoEmergenciaNombre ?? "-") · @(UsuarioLegajo.ContactoEmergenciaTelefono ?? "-")</div>
+                <div class="info-box-soft"><strong>Contratación:</strong> @(UsuarioLegajo.ModalidadContratacion ?? "-") · <strong>Ingreso:</strong> @(UsuarioLegajo.FechaIngreso?.ToString("dd/MM/yyyy") ?? "-")</div>
+                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                    @if (!string.IsNullOrWhiteSpace(UsuarioLegajo.DocumentoIdentidadUrl))
+                    {
+                        <a href="@LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, UsuarioLegajo.DocumentoIdentidadUrl)" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="flex: 1;">Ver DNI</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(UsuarioLegajo.CvArchivoUrl))
+                    {
+                        <a href="@LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, UsuarioLegajo.CvArchivoUrl)" target="_blank" class="btn-lcp-outline btn-lcp-sm" style="flex: 1;">Ver CV</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
+    private UsuarioDto? CurrentUser;
+    private string? ApiBaseUrl;
     private List<UsuarioDto> Usuarios = new();
     private string FiltroTexto = "";
     private RolUsuario? FiltroRol = null;
     private bool IsLoading = true;
     private bool IsSaving = false;
     private bool MostrarModalNuevo = false;
+    private UsuarioDto? UsuarioLegajo;
 
-    private UsuarioDto NuevoUsuario = new()
+    private IBrowserFile? ArchivoDni;
+    private IBrowserFile? ArchivoCv;
+    private CrearPersonalDto NuevoPersonal = CrearModeloInicial();
+
+    private static CrearPersonalDto CrearModeloInicial() => new()
     {
-        Nombre = "",
-        Apellido = "",
-        Email = "",
-        Telefono = "",
-        Rol = RolUsuario.Operador,
-        Activo = true
+        FechaNacimiento = DateTime.Today.AddYears(-26),
+        FechaIngreso = DateTime.Today,
+        Localidad = "Santa Rosa",
+        Provincia = "La Pampa",
+        CodigoPostal = "6300",
+        EstadoCivil = "Soltero/a",
+        ModalidadContratacion = "Tiempo Indeterminado (Efectivo)",
+        Rol = RolUsuario.Operador
     };
 
-    private IEnumerable<UsuarioDto> UsuariosFiltrados
-    {
-        get
-        {
-            var query = Usuarios.AsEnumerable();
-            if (FiltroRol.HasValue)
-            {
-                query = query.Where(u => u.Rol == FiltroRol.Value);
-            }
-            if (!string.IsNullOrWhiteSpace(FiltroTexto))
-            {
-                var f = FiltroTexto.Trim().ToLowerInvariant();
-                query = query.Where(u => u.NombreCompleto.ToLowerInvariant().Contains(f) || u.Email.ToLowerInvariant().Contains(f));
-            }
-            return query;
-        }
-    }
+    private IEnumerable<UsuarioDto> UsuariosFiltrados => Usuarios.Where(u =>
+        (!FiltroRol.HasValue || u.Rol == FiltroRol.Value) &&
+        (string.IsNullOrWhiteSpace(FiltroTexto)
+            || u.NombreCompleto.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase)
+            || u.Email.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase)
+            || (u.Dni?.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase) ?? false)));
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarUsuarios();
-    }
-
-    private async Task CargarUsuarios()
-    {
-        IsLoading = true;
-        try
+        CurrentUser = await TokenStorage.GetUserAsync();
+        ApiBaseUrl = await TokenStorage.GetApiBaseUrlAsync();
+        if (LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
         {
-            Usuarios = await ApiClient.GetUsuariosAsync();
+            await CargarUsuarios();
         }
-        catch (Exception ex)
-        {
-            Notifier.Error($"Error al cargar usuarios: {ex.Message}");
-        }
-        finally
+        else
         {
             IsLoading = false;
         }
     }
 
-    private async Task ToggleEstado(UsuarioDto user)
+    private async Task CargarUsuarios()
     {
-        var ok = await ApiClient.ToggleActivoUsuarioAsync(user.Id);
-        if (ok)
-        {
-            user.Activo = !user.Activo;
-            Notifier.Success($"Usuario {(user.Activo ? "activado" : "desactivado")} exitosamente.");
-        }
-        else
-        {
-            Notifier.Error("No se pudo actualizar el estado del usuario.");
-        }
+        IsLoading = true;
+        try { Usuarios = await ApiClient.GetUsuariosAsync(); }
+        finally { IsLoading = false; }
     }
 
-    private async Task ReenviarEmail(int usuarioId)
+    private async Task GuardarNuevoPersonal()
     {
-        var ok = await ApiClient.ReenviarConfirmacionPersonalAsync(usuarioId);
-        if (ok)
-        {
-            Notifier.Success("Correo de confirmación reenviado.");
-        }
-        else
-        {
-            Notifier.Error("No se pudo reenviar la confirmación.");
-        }
-    }
-
-    private async Task GuardarNuevoUsuario()
-    {
-        if (string.IsNullOrWhiteSpace(NuevoUsuario.Nombre) || string.IsNullOrWhiteSpace(NuevoUsuario.Apellido) || string.IsNullOrWhiteSpace(NuevoUsuario.Email))
-        {
-            Notifier.Warning("Por favor complete nombre, apellido y correo.");
-            return;
-        }
-
         IsSaving = true;
         try
         {
-            var ok = await ApiClient.CrearUsuarioAsync(NuevoUsuario);
+            if (ArchivoDni != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoDni, "DocumentoIdentidadDNI");
+                if (doc != null) NuevoPersonal.DocumentoIdentidadUrl = doc.RutaUrl;
+            }
+            if (ArchivoCv != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoCv, "CurriculumVitaeCV");
+                if (doc != null) NuevoPersonal.CvArchivoUrl = doc.RutaUrl;
+            }
+
+            var (ok, msg) = await ApiClient.CrearPersonalAsync(NuevoPersonal);
             if (ok)
             {
-                Notifier.Success($"Usuario {NuevoUsuario.Nombre} incorporado con éxito.");
+                Notifier.Success(msg);
                 MostrarModalNuevo = false;
-                NuevoUsuario = new() { Rol = RolUsuario.Operador, Activo = true };
+                ArchivoDni = null;
+                ArchivoCv = null;
+                NuevoPersonal = CrearModeloInicial();
                 await CargarUsuarios();
             }
             else
             {
-                Notifier.Error("Error al crear usuario en LCP.Api. Verifique que el correo no esté duplicado.");
+                Notifier.Error(msg);
             }
         }
         finally
@@ -309,32 +389,38 @@
         }
     }
 
-    private string GetRolColor(RolUsuario rol) => rol switch
+    private async Task ToggleEstado(UsuarioDto user)
     {
-        RolUsuario.Administrador => "#EF4444",
-        RolUsuario.Operador => "#C2821E",
-        RolUsuario.Auditor => "#8B5CF6",
-        RolUsuario.Cliente => "#0284C7",
-        RolUsuario.Conductor => "#10B981",
-        _ => "#64748B"
-    };
-
-    private string GetRolBg(RolUsuario rol) => rol switch
-    {
-        RolUsuario.Administrador => "#331111",
-        RolUsuario.Operador => "#33220A",
-        RolUsuario.Auditor => "#1E1B4B",
-        RolUsuario.Cliente => "#082F49",
-        RolUsuario.Conductor => "#0D2E1F",
-        _ => "#182330"
-    };
-
-    private string GetInitials(string nombreCompleto)
-    {
-        if (string.IsNullOrWhiteSpace(nombreCompleto)) return "U";
-        var parts = nombreCompleto.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 1) return parts[0][0].ToString().ToUpper();
-        return $"{parts[0][0]}{parts[^1][0]}".ToUpper();
+        if (await ApiClient.ToggleActivoUsuarioAsync(user.Id))
+        {
+            user.Activo = !user.Activo;
+            Notifier.Success($"Usuario {(user.Activo ? "activado" : "desactivado")}.");
+        }
     }
-}
 
+    private async Task ReenviarEmail(int usuarioId)
+    {
+        var (ok, msg) = await ApiClient.ReenviarConfirmacionPersonalAsync(usuarioId);
+        if (ok) Notifier.Success(msg); else Notifier.Error(msg);
+    }
+
+    private static string GetRolColor(RolUsuario rol) => rol switch
+    {
+        RolUsuario.Administrador => "#B91C1C",
+        RolUsuario.Operador => "#C2821E",
+        RolUsuario.Auditor => "#5B21B6",
+        RolUsuario.Cliente => "#28536B",
+        RolUsuario.Conductor => "#2B7A4B",
+        _ => "#6C7A82"
+    };
+
+    private static string GetRolBadgeClass(RolUsuario rol) => rol switch
+    {
+        RolUsuario.Administrador => "badge-admin",
+        RolUsuario.Operador => "badge-operador",
+        RolUsuario.Auditor => "badge-auditor",
+        RolUsuario.Cliente => "badge-cliente",
+        RolUsuario.Conductor => "badge-conductor",
+        _ => "badge-operador"
+    };
+}

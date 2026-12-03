@@ -1,103 +1,116 @@
 @page "/darsenas"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject NavigationManager Nav
 @inject UiNotificationService Notifier
 
+@* PATIO DE DÁRSENAS (ROLES: Operador, Administrador, Auditor):
+   Equivalente 1:1 a Patio/Darsenas.cshtml en MVC.
+   Solo Operador y Administrador pueden modificar el estado operativo de cada muelle. *@
 <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-    <!-- Title & Summary -->
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Dársenas de Carga y Descarga</h2>
-            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Monitoreo y Muelles Operativos</div>
-        </div>
-        <button class="btn-lcp-outline btn-lcp-sm" @onclick="CargarDarsenas">
-            <i class="fa-solid fa-arrows-rotate"></i>
-        </button>
-    </div>
-
-    <!-- Quick Status Legend -->
-    <div style="display: flex; justify-content: space-between; background: var(--lcp-surface); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--lcp-border); font-size: 0.72rem; color: #CBD5E1;">
-        <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #10B981;"></span>
-            <span>Libre (@ListaDarsenas.Count(d => d.EstadoActual == EstadoDarsena.Libre))</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #F59E0B;"></span>
-            <span>Ocupada (@ListaDarsenas.Count(d => d.EstadoActual == EstadoDarsena.Ocupada))</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #3B82F6;"></span>
-            <span>Turno (@ListaDarsenas.Count(d => d.EstadoActual == EstadoDarsena.TurnoAsignado))</span>
-        </div>
-    </div>
-
-    <!-- Docks Grid / List -->
-    @if (IsLoading)
+    @if (!TieneAcceso)
     {
-        <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.8rem;">Cargando estado de dársenas...</div>
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Acceso Restringido</div>
+            <p style="font-size: 0.8rem; color: var(--lcp-text-muted);">Los clientes gestionan sus dársenas desde "Mis Dársenas".</p>
+            <a href="/mis-darsenas" class="btn-lcp-primary btn-lcp-sm">Ir a Mis Dársenas</a>
         </div>
     }
     else
     {
-        @foreach (var d in ListaDarsenas)
-        {
-            var pctOcupado = d.CapacidadMaximaM3 > 0 ? (int)Math.Min(100, Math.Round((d.VolumenOcupadoM3 / d.CapacidadMaximaM3) * 100)) : 0;
-            <div class="card-lcp" style="padding: 14px; border-left: 4px solid @GetDockColor(d.EstadoActual);">
-                <div class="card-header-clean" style="margin-bottom: 8px; padding-bottom: 8px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <div style="width: 28px; height: 28px; border-radius: 8px; background-color: #182330; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; color: #FFFFFF; border: 1px solid var(--lcp-border);">
-                            @d.NumeroDarsena
-                        </div>
-                        <span style="font-weight: 800; font-size: 0.92rem; color: #FFFFFF;">@d.Codigo</span>
-                    </div>
-                    <span class="badge-pill" style="@GetDockBadgeStyle(d.EstadoActual)">
-                        @d.EstadoActual.ToString()
-                    </span>
-                </div>
-
-                <div style="font-size: 0.8rem; color: var(--lcp-text-muted); margin-bottom: 8px;">
-                    <i class="fa-solid fa-circle-info" style="color: #94A3B8; margin-right: 4px;"></i>
-                    <span>@(string.IsNullOrWhiteSpace(d.DetalleOperacionActual) ? "Sin actividad activa" : d.DetalleOperacionActual)</span>
-                </div>
-
-                @if (!string.IsNullOrWhiteSpace(d.ClienteRazonSocial))
-                {
-                    <div style="font-size: 0.75rem; color: var(--lcp-teal); font-weight: 600; margin-bottom: 8px;">
-                        <i class="fa-solid fa-building" style="margin-right: 4px;"></i>@d.ClienteRazonSocial
-                    </div>
-                }
-
-                <!-- Capacity & Occupancy Bar -->
-                <div style="margin-bottom: 10px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748B; margin-bottom: 4px;">
-                        <span>Ocupación: <strong>@d.VolumenOcupadoM3 m³</strong> / @d.CapacidadMaximaM3 m³</span>
-                        <span><strong>@pctOcupado%</strong></span>
-                    </div>
-                    <div style="height: 6px; background-color: #1F2D3D; border-radius: 3px; overflow: hidden;">
-                        <div style="height: 100%; width: @pctOcupado%; background-color: @(pctOcupado > 80 ? "#EF4444" : pctOcupado > 40 ? "#F59E0B" : "#10B981"); border-radius: 3px;"></div>
-                    </div>
-                </div>
-
-                <!-- Footer Actions -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F8FAFC; padding-top: 8px;">
-                    <span style="font-size: 0.7rem; color: #64748B;">
-                        <i class="fa-solid fa-cubes"></i> @d.CapacidadMaximaPallets Pallets máx.
-                    </span>
-
-                    <button class="btn-lcp-outline btn-lcp-sm" style="padding: 4px 10px; font-size: 0.75rem;" @onclick="() => AbrirModalEstado(d)">
-                        <i class="fa-solid fa-gear"></i>
-                        <span>Cambiar Estado</span>
-                    </button>
-                </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Dársenas de Patio LCP</h2>
+                <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Monitoreo de muelles y capacidad volumétrica</div>
             </div>
+            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="CargarDarsenas">
+                <i class="fa-solid fa-arrows-rotate"></i>
+            </button>
+        </div>
+
+        <div class="card-lcp" style="padding: 10px 14px; margin-bottom: 0; display: flex; justify-content: space-between; font-size: 0.74rem;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="width: 9px; height: 9px; border-radius: 50%; background-color: #2B7A4B;"></span>
+                <strong>Libre (@ListaDarsenas.Count(d => d.EstadoActual == EstadoDarsena.Libre))</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="width: 9px; height: 9px; border-radius: 50%; background-color: #C2821E;"></span>
+                <strong>Ocupada (@ListaDarsenas.Count(d => d.EstadoActual == EstadoDarsena.Ocupada))</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="width: 9px; height: 9px; border-radius: 50%; background-color: #28536B;"></span>
+                <strong>Turno (@ListaDarsenas.Count(d => d.EstadoActual == EstadoDarsena.TurnoAsignado))</strong>
+            </div>
+        </div>
+
+        @if (IsLoading)
+        {
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
+                <div style="font-size: 0.82rem;">Cargando estado de dársenas...</div>
+            </div>
+        }
+        else
+        {
+            @foreach (var d in ListaDarsenas)
+            {
+                var pctOcupado = d.CapacidadMaximaM3 > 0 ? (int)Math.Min(100, Math.Round((d.VolumenOcupadoM3 / d.CapacidadMaximaM3) * 100)) : 0;
+                <div class="card-lcp" style="padding: 14px; margin-bottom: 0; border-left: 4px solid @GetDockColor(d.EstadoActual);">
+                    <div class="card-header-clean">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <div style="width: 30px; height: 30px; border-radius: 8px; background-color: var(--lcp-navy); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.82rem;">
+                                @d.NumeroDarsena
+                            </div>
+                            <span style="font-weight: 800; font-size: 0.94rem; color: var(--lcp-navy);">@d.Codigo</span>
+                        </div>
+                        <span class="badge-pill @GetDockBadgeClass(d.EstadoActual)">
+                            @d.EstadoActual.ToString()
+                        </span>
+                    </div>
+
+                    <div style="font-size: 0.8rem; color: var(--lcp-text); margin-bottom: 8px;">
+                        <i class="fa-solid fa-circle-info" style="color: var(--lcp-text-muted); margin-right: 4px;"></i>
+                        <span>@(string.IsNullOrWhiteSpace(d.DetalleOperacionActual) ? "Sin actividad activa" : d.DetalleOperacionActual)</span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(d.ClienteRazonSocial))
+                    {
+                        <div style="font-size: 0.78rem; color: var(--lcp-teal); font-weight: 700; margin-bottom: 8px;">
+                            <i class="fa-solid fa-building" style="margin-right: 4px;"></i> Inquilino: @d.ClienteRazonSocial
+                        </div>
+                    }
+
+                    <div class="info-box-soft" style="margin-bottom: 10px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--lcp-text-muted); margin-bottom: 4px;">
+                            <span>Volumen: <strong style="color: var(--lcp-navy);">@d.VolumenOcupadoM3.ToString("N1") m³</strong> / @d.CapacidadMaximaM3.ToString("N0") m³</span>
+                            <strong style="color: var(--lcp-navy);">@pctOcupado%</strong>
+                        </div>
+                        <div style="height: 7px; background-color: #E2DBD0; border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; width: @pctOcupado%; background-color: @(pctOcupado >= 85 ? "#B91C1C" : pctOcupado >= 50 ? "#C2821E" : "#2B7A4B");"></div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--lcp-border);">
+                        <span style="font-size: 0.72rem; color: var(--lcp-text-muted);">
+                            <i class="fa-solid fa-cubes"></i> @d.CapacidadMaximaPallets pallets máx.
+                        </span>
+
+                        @if (LcpDomainHelpers.PuedeGestionarPatioYTurnos(CurrentUser?.Rol))
+                        {
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => AbrirModalEstado(d)">
+                                <i class="fa-solid fa-gear"></i>
+                                <span>Cambiar Estado</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
         }
     }
 </div>
 
-<!-- Modal Cambiar Estado Dársena -->
 @if (DarsenaSeleccionada != null)
 {
     <div class="modal-overlay" @onclick="() => DarsenaSeleccionada = null">
@@ -105,12 +118,10 @@
             <div class="modal-handle-bar"></div>
             <div class="modal-header-lcp">
                 <div>
-                    <h3 style="font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">@DarsenaSeleccionada.Codigo</h3>
-                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Actualizar disponibilidad de muelle</div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">@DarsenaSeleccionada.Codigo</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Actualizar estado del muelle</div>
                 </div>
-                <button style="background: none; border: none; font-size: 1.2rem; color: #94A3B8; cursor: pointer;" @onclick="() => DarsenaSeleccionada = null">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <button type="button" class="btn-close-modal" @onclick="() => DarsenaSeleccionada = null">✕</button>
             </div>
 
             <div class="modal-body-scroll">
@@ -131,8 +142,8 @@
             </div>
 
             <div class="modal-footer-lcp">
-                <button class="btn-lcp-outline" @onclick="() => DarsenaSeleccionada = null">Cancelar</button>
-                <button class="btn-lcp-primary" @onclick="GuardarEstadoDarsena">
+                <button type="button" class="btn-lcp-outline" @onclick="() => DarsenaSeleccionada = null">Cancelar</button>
+                <button type="button" class="btn-lcp-primary" @onclick="GuardarEstadoDarsena">
                     <i class="fa-solid fa-check"></i>
                     <span>Actualizar Muelle</span>
                 </button>
@@ -143,14 +154,25 @@
 
 @code {
     private List<DarsenaDto> ListaDarsenas = new();
+    private UsuarioDto? CurrentUser;
     private bool IsLoading = true;
     private DarsenaDto? DarsenaSeleccionada;
     private EstadoDarsena NuevoEstadoTemp;
     private string DetalleTemp = string.Empty;
 
+    private bool TieneAcceso => LcpDomainHelpers.PuedeVerDarsenasPatio(CurrentUser?.Rol);
+
     protected override async Task OnInitializedAsync()
     {
-        await CargarDarsenas();
+        CurrentUser = await TokenStorage.GetUserAsync();
+        if (TieneAcceso)
+        {
+            await CargarDarsenas();
+        }
+        else
+        {
+            IsLoading = false;
+        }
     }
 
     private async Task CargarDarsenas()
@@ -176,14 +198,13 @@
     private async Task GuardarEstadoDarsena()
     {
         if (DarsenaSeleccionada == null) return;
-        var dto = new ActualizarEstadoDarsenaDto
+        var ok = await ApiClient.ActualizarEstadoDarsenaAsync(new ActualizarEstadoDarsenaDto
         {
             DarsenaId = DarsenaSeleccionada.Id,
             NuevoEstado = NuevoEstadoTemp,
             DetalleOperacion = DetalleTemp
-        };
+        });
 
-        var ok = await ApiClient.ActualizarEstadoDarsenaAsync(dto);
         if (ok)
         {
             Notifier.Success($"{DarsenaSeleccionada.Codigo} actualizada a {NuevoEstadoTemp}.");
@@ -196,21 +217,19 @@
         }
     }
 
-    private string GetDockColor(EstadoDarsena estado) => estado switch
+    private static string GetDockColor(EstadoDarsena estado) => estado switch
     {
-        EstadoDarsena.Libre => "#10B981",
-        EstadoDarsena.TurnoAsignado => "#3B82F6",
-        EstadoDarsena.Ocupada => "#F59E0B",
-        EstadoDarsena.Mantenimiento => "#94A3B8",
-        _ => "#10B981"
+        EstadoDarsena.Libre => "#2B7A4B",
+        EstadoDarsena.TurnoAsignado => "#28536B",
+        EstadoDarsena.Ocupada => "#C2821E",
+        _ => "#6C7A82"
     };
 
-    private string GetDockBadgeStyle(EstadoDarsena estado) => estado switch
+    private static string GetDockBadgeClass(EstadoDarsena estado) => estado switch
     {
-        EstadoDarsena.Libre => "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;",
-        EstadoDarsena.TurnoAsignado => "background-color: #11283B; color: #60A5FA; border: 1px solid #1E4666;",
-        EstadoDarsena.Ocupada => "background-color: #33220A; color: #FBBF24; border: 1px solid #573C10;",
-        EstadoDarsena.Mantenimiento => "background-color: #182330; color: #94A3B8; border: 1px solid var(--lcp-border);",
-        _ => "background-color: #182330; color: #94A3B8;"
+        EstadoDarsena.Libre => "bg-completada",
+        EstadoDarsena.TurnoAsignado => "bg-programada",
+        EstadoDarsena.Ocupada => "bg-pendiente",
+        _ => "bg-encurso"
     };
 }

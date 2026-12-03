@@ -5,294 +5,374 @@
 @inject NavigationManager Nav
 @inject UiNotificationService Notifier
 
+@* DETALLE DE SOLICITUD Y GESTIÓN DE MUELLE / DOCUMENTOS:
+   Paridad 1:1 con Solicitudes/Detalle.cshtml y Patio/DescargarYOrdenar.cshtml (LCP.Web).
+   - Operador/Admin: Asigna turno, chofer Flota LCP (validando capacidad m³), inicia operación en muelle y confirma descarga/despacho de stock.
+   - Cliente/Operador/Admin/Auditor: Adjunta y visualiza Factura, Remito, Carta de Porte o Comprobante de Pago.
+   - Conductor: Acceso rápido a Hoja de Ruta para confirmar hitos y llegada a dársena. *@
 @if (IsLoading)
 {
     <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.8rem; color: var(--lcp-teal); margin-bottom: 10px;"></i>
-        <div>Cargando detalle de la operación...</div>
+        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.8rem; color: var(--lcp-teal);"></i>
+        <div style="margin-top: 8px; font-size: 0.84rem;">Cargando detalle operativo...</div>
     </div>
 }
 else if (Solicitud == null)
 {
     <div class="card-lcp" style="text-align: center; padding: 30px;">
-        <i class="fa-solid fa-triangle-exclamation" style="font-size: 2rem; color: #EF4444; margin-bottom: 10px;"></i>
-        <div style="font-weight: 700; color: var(--lcp-navy);">Solicitud no encontrada</div>
-        <button class="btn-lcp-outline btn-lcp-sm" style="margin-top: 14px;" @onclick='() => Nav.NavigateTo("/solicitudes")'>Volver a Solicitudes</button>
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 10px;"></i>
+        <div style="font-weight: 800; color: var(--lcp-navy);">Solicitud no encontrada</div>
+        <button type="button" class="btn-lcp-outline btn-lcp-sm" style="margin-top: 14px;" @onclick='() => Nav.NavigateTo("/solicitudes")'>Volver</button>
     </div>
 }
 else
 {
-    <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-        <!-- Header Card -->
-        <div class="card-lcp" style="padding: 16px; border-left: 4px solid var(--lcp-teal);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+    <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px;">
+        <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-teal);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                 <div>
-                    <span style="font-size: 0.7rem; color: var(--lcp-text-muted); font-weight: 700; text-transform: uppercase;">Código de Operación</span>
-                    <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--lcp-navy);">@Solicitud.CodigoSolicitud</h2>
+                    <span style="font-size: 0.68rem; color: var(--lcp-text-muted); font-weight: 800; text-transform: uppercase;">Código de Operación</span>
+                    <h2 style="font-size: 1.24rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">@Solicitud.CodigoSolicitud</h2>
                 </div>
-                <span class="badge-pill @GetStatusClass(Solicitud.Estado)">
-                    @Solicitud.Estado.ToString()
-                </span>
+                <span class="badge-pill @GetStatusClass(Solicitud.Estado)">@Solicitud.EstadoNombre</span>
             </div>
 
-            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
-                <span class="badge-pill" style="@(Solicitud.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background-color: #0D2E1F; color: #34D399; border: 1px solid #15573B;" : "background-color: #11283B; color: #60A5FA; border: 1px solid #1E4666;") font-size: 0.7rem;">
-                    <i class="fa-solid @(Solicitud.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "fa-arrow-down" : "fa-arrow-up")"></i>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <span class="badge-pill @(EsDespacho ? "bg-programada" : "bg-completada")" style="font-size: 0.7rem;">
                     @Solicitud.TipoOperacionNombre
                 </span>
-                <span class="badge-pill" style="background-color: #182330; color: #CBD5E1; border: 1px solid var(--lcp-border); font-size: 0.7rem;">
-                    <i class="fa-solid fa-truck"></i> @Solicitud.ModalidadNombre
+                <span class="badge-pill bg-pendiente" style="font-size: 0.7rem;">
+                    @Solicitud.ModalidadNombre
                 </span>
-            </div>
-        </div>
-
-        <!-- Route & Travel Timeline Card -->
-        <div class="card-lcp" style="padding: 16px;">
-            <div class="card-header-clean" style="margin-bottom: 10px;">
-                <span style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">
-                    <i class="fa-solid fa-map-location-dot" style="color: var(--lcp-gold); margin-right: 6px;"></i>
-                    Ruta y Tramos
-                </span>
-                <span style="font-size: 0.72rem; color: var(--lcp-text-muted);">
-                    @(Solicitud.EsDobleViaje ? "Doble Turno (Ida y Vuelta)" : "Tramo Directo")
-                </span>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; background: #182330; border: 1px solid var(--lcp-border); padding: 12px; border-radius: 12px; margin-bottom: 12px;">
-                <div style="text-align: left; flex: 1;">
-                    <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Origen</div>
-                    <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">@Solicitud.CiudadOrigen</div>
-                </div>
-                <div style="padding: 0 10px; color: var(--lcp-gold); text-align: center;">
-                    <i class="fa-solid fa-arrow-right"></i>
-                    <div style="font-size: 0.65rem; color: #94A3B8;">@Solicitud.DistanciaEstimadaKm km</div>
-                </div>
-                <div style="text-align: right; flex: 1;">
-                    <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Destino</div>
-                    <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">@Solicitud.CiudadDestino</div>
-                </div>
-            </div>
-
-            <div style="font-size: 0.75rem; color: var(--lcp-text-muted); display: flex; flex-direction: column; gap: 4px;">
-                <div><i class="fa-regular fa-calendar-check" style="width: 18px; color: var(--lcp-teal);"></i> <strong>Turno:</strong> @Solicitud.FechaHoraTurnoProgramado.ToString("dd/MM/yyyy HH:mm") hs</div>
-                @if (Solicitud.FechaSalidaCliente.HasValue)
-                {
-                    <div><i class="fa-solid fa-play" style="width: 18px; color: #10B981;"></i> <strong>Salida:</strong> @Solicitud.FechaSalidaCliente.Value.ToString("dd/MM/yyyy HH:mm") hs</div>
-                }
-            </div>
-        </div>
-
-        <!-- Cargo Details -->
-        <div class="card-lcp" style="padding: 16px;">
-            <div class="card-header-clean" style="margin-bottom: 10px;">
-                <span style="font-weight: 700; font-size: 0.85rem; color: var(--lcp-navy);">
-                    <i class="fa-solid fa-box-open" style="color: var(--lcp-teal); margin-right: 6px;"></i>
-                    Carga y Almacenaje
-                </span>
-                <span class="badge-pill" style="background-color: var(--lcp-gold-light); color: var(--lcp-gold); font-size: 0.68rem;">
+                <span class="badge-pill bg-encurso" style="font-size: 0.7rem;">
                     @Solicitud.DarsenaCodigo
                 </span>
             </div>
-
-            <div style="font-size: 0.92rem; font-weight: 700; color: var(--lcp-navy); margin-bottom: 8px;">
-                @Solicitud.DescripcionMercaderia
-            </div>
-
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px;">
-                <div style="background-color: #182330; border: 1px solid var(--lcp-border); border-radius: 8px; padding: 8px 10px;">
-                    <div style="font-size: 0.68rem; color: #94A3B8;">PESO DECLARADO</div>
-                    <div style="font-size: 1rem; font-weight: 800; color: #FFFFFF;">@Solicitud.PesoTotalKg.ToString("N0") kg</div>
-                </div>
-                <div style="background-color: #182330; border: 1px solid var(--lcp-border); border-radius: 8px; padding: 8px 10px;">
-                    <div style="font-size: 0.68rem; color: #94A3B8;">VOLUMEN TOTAL</div>
-                    <div style="font-size: 1rem; font-weight: 800; color: #FFFFFF;">@Solicitud.VolumenTotalM3 m³</div>
-                </div>
-            </div>
-
-            <div style="margin-top: 10px; font-size: 0.75rem; color: var(--lcp-text-muted);">
-                <strong>Cliente:</strong> @Solicitud.ClienteRazonSocial
-            </div>
         </div>
 
-        <!-- Actor info (Conductor & Operador) -->
-        <div class="card-lcp" style="padding: 16px;">
-            <div class="card-header-clean" style="margin-bottom: 10px;">
-                <span style="font-weight: 700; font-size: 0.85rem; color: #FFFFFF;">
-                    <i class="fa-solid fa-users" style="color: #6366F1; margin-right: 6px;"></i>
-                    Personal Asignado
+        @if (Solicitud.Estado == EstadoSolicitud.Cancelada)
+        {
+            <div class="card-lcp" style="margin-bottom: 0; background: #FFEBEE; border-color: #EF9A9A; color: #991B1B;">
+                <div style="font-weight: 800; font-size: 0.86rem;">❌ Operación Cancelada o Rechazada</div>
+                <div style="font-size: 0.78rem; margin-top: 4px;">@(string.IsNullOrWhiteSpace(Solicitud.ObservacionesOperador) ? "Sin motivo detallado." : Solicitud.ObservacionesOperador)</div>
+            </div>
+        }
+
+        <div class="card-lcp" style="margin-bottom: 0;">
+            <div class="card-header-clean">
+                <span style="font-weight: 800; font-size: 0.86rem; color: var(--lcp-navy);">
+                    <i class="fa-solid fa-route" style="color: var(--lcp-gold); margin-right: 6px;"></i> Ruta, Tiempos y Carga
                 </span>
+                <span style="font-size: 0.72rem; color: var(--lcp-text-muted);">@Solicitud.DistanciaEstimadaKm.ToString("N0") km</span>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #0D2E1F; border: 1px solid #15573B; color: #10B981; display: flex; align-items: center; justify-content: center;">
-                        <i class="fa-solid fa-truck"></i>
-                    </div>
-                    <div>
-                        <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Conductor Asignado</div>
-                        <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">
-                            @(Solicitud.ConductorNombreCompleto ?? "Pendiente de Asignación")
-                        </div>
-                    </div>
+            <div class="info-box-soft" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.8rem;">
+                <div style="flex: 1;">
+                    <div style="font-size: 0.65rem; color: var(--lcp-text-muted);">ORIGEN</div>
+                    <strong>@Solicitud.CiudadOrigen</strong>
                 </div>
+                <i class="fa-solid fa-arrow-right" style="color: var(--lcp-gold); margin: 0 8px;"></i>
+                <div style="flex: 1; text-align: right;">
+                    <div style="font-size: 0.65rem; color: var(--lcp-text-muted);">DESTINO</div>
+                    <strong>@Solicitud.CiudadDestino</strong>
+                </div>
+            </div>
 
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #33220A; border: 1px solid #573C10; color: var(--lcp-gold); display: flex; align-items: center; justify-content: center;">
-                        <i class="fa-solid fa-people-carry-box"></i>
-                    </div>
-                    <div>
-                        <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Responsable en Depósito</div>
-                        <div style="font-size: 0.85rem; font-weight: 700; color: #FFFFFF;">
-                            @(Solicitud.ResponsableDepositoNombre ?? "Martín Benítez (Operador de Turno)")
-                        </div>
-                    </div>
+            <div style="font-weight: 800; color: var(--lcp-navy); font-size: 0.9rem; margin-bottom: 6px;">@Solicitud.DescripcionMercaderia</div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; font-size: 0.76rem;">
+                <div class="info-box-soft">
+                    <span style="color: var(--lcp-text-muted);">Peso:</span> <strong>@Solicitud.PesoTotalKg.ToString("N1") kg</strong>
                 </div>
+                <div class="info-box-soft">
+                    <span style="color: var(--lcp-text-muted);">Volumen:</span> <strong>@Solicitud.VolumenTotalM3.ToString("N2") m³</strong>
+                </div>
+            </div>
+
+            <div style="font-size: 0.76rem; color: var(--lcp-text-muted); display: flex; flex-direction: column; gap: 3px;">
+                <div><strong>Cliente:</strong> @Solicitud.ClienteRazonSocial</div>
+                <div><strong>Conductor:</strong> @(Solicitud.ConductorNombreCompleto ?? "Sin asignar") @(string.IsNullOrWhiteSpace(Solicitud.ConductorPatente) ? "" : $"({Solicitud.ConductorPatente})")</div>
+                <div><strong>Turno Oficial:</strong> @(Solicitud.Estado == EstadoSolicitud.Pendiente ? "Pendiente de Operador" : Solicitud.FechaHoraTurnoProgramado.ToString("dd/MM/yyyy HH:mm") + " hs")</div>
             </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-            @if (Solicitud.Estado == EstadoSolicitud.EnCurso)
+        @* Acciones operativas según Rol (Paridad Solicitudes/Detalle.cshtml) *@
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            @if (LcpDomainHelpers.EsConductor(CurrentUser?.Rol))
             {
-                <button class="btn-lcp-gold" @onclick="() => MostrarModalDescarga = true">
-                    <i class="fa-solid fa-warehouse"></i>
-                    <span>Descargar y Guardar en Dársena</span>
-                </button>
+                <a href="/hoja-de-ruta/@Solicitud.Id" class="btn-lcp-primary">
+                    <i class="fa-solid fa-route"></i>
+                    <span>Abrir Mi Hoja de Ruta</span>
+                </a>
             }
 
-            @if (Solicitud.Estado == EstadoSolicitud.Pendiente)
+            @if (PuedeOperarMuelle)
             {
-                <button class="btn-lcp-primary" @onclick="() => MostrarModalAsignar = true">
-                    <i class="fa-solid fa-clipboard-check"></i>
-                    <span>Asignar Recursos y Horario</span>
-                </button>
+                @if (Solicitud.Estado == EstadoSolicitud.Pendiente)
+                {
+                    <button type="button" class="btn-lcp-primary" @onclick="() => MostrarModalAsignar = true">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <span>Asignar Turno y Chofer</span>
+                    </button>
+                }
+                else if (Solicitud.Estado == EstadoSolicitud.Programada)
+                {
+                    @if (EsDespacho || CamionLlegoAMuelle)
+                    {
+                        <button type="button" class="btn-lcp-primary" @onclick="IniciarOperacionEnMuelle">
+                            <i class="fa-solid fa-truck-loading"></i>
+                            <span>@(EsDespacho ? "Posicionar Camión en Muelle" : "Marcar Arribo / Camión en Muelle")</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="info-box-soft" style="background: #FEF3C7; border-color: #FCD34D; color: #92400E; font-size: 0.78rem;">
+                            ⏳ Esperando que el chofer confirme arribo en su Hoja de Ruta.
+                        </div>
+                    }
+                }
+                else if (Solicitud.Estado == EstadoSolicitud.EnCurso)
+                {
+                    @if (EsDespacho || CamionLlegoAMuelle)
+                    {
+                        <button type="button" class="btn-lcp-gold" @onclick="AbrirModalDescarga">
+                            <i class="fa-solid fa-warehouse"></i>
+                            <span>@(EsDespacho ? "Confirmar Despacho y Descontar Stock" : "Completar Descarga y Guardar Stock")</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="info-box-soft" style="background: #FEF3C7; border-color: #FCD34D; color: #92400E; font-size: 0.78rem;">
+                            ⏳ El camión aún no reportó su llegada física al muelle de LCP.
+                        </div>
+                    }
+                }
             }
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <a href="/hoja-de-ruta" class="btn-lcp-outline" style="text-decoration: none; font-size: 0.82rem;">
+                <a href="/hoja-de-ruta/@Solicitud.Id" class="btn-lcp-outline btn-lcp-sm" style="width: 100%;">
                     <i class="fa-solid fa-route" style="color: var(--lcp-gold);"></i>
-                    <span>Hoja de Ruta</span>
+                    <span>Itinerario</span>
                 </a>
-                <a href="/chat" class="btn-lcp-outline" style="text-decoration: none; font-size: 0.82rem;">
-                    <i class="fa-solid fa-comment-dots" style="color: var(--lcp-teal);"></i>
-                    <span>Chat Operativo</span>
+                <a href="/chat/GRP-SOL-@Solicitud.Id" class="btn-lcp-outline btn-lcp-sm" style="width: 100%;">
+                    <i class="fa-solid fa-comments" style="color: var(--lcp-teal);"></i>
+                    <span>Chat Tripartito</span>
                 </a>
             </div>
 
-            @if (Solicitud.Estado != EstadoSolicitud.Completada && Solicitud.Estado != EstadoSolicitud.Cancelada)
+            @if (PuedeCancelar)
             {
-                <button class="btn-lcp-outline" style="border-color: #FECACA; color: #DC2626;" @onclick="CancelarSolicitud">
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; border-color: #EF9A9A; color: #B91C1C; background: #FFEBEE;" @onclick="() => MostrarModalCancelar = true">
                     <i class="fa-solid fa-ban"></i>
-                    <span>Cancelar Solicitud</span>
+                    <span>@(Solicitud.Estado == EstadoSolicitud.Pendiente && PuedeOperarMuelle ? "Rechazar Solicitud" : "Cancelar Operación")</span>
                 </button>
+            }
+        </div>
+
+        @* Sección Documentos & Facturas de la Operación (Subida permitida a no-Conductores como en MVC) *@
+        <div class="card-lcp" style="margin-bottom: 0;">
+            <div class="card-header-clean">
+                <span style="font-weight: 800; font-size: 0.86rem; color: var(--lcp-navy);">
+                    <i class="fa-solid fa-file-invoice" style="color: var(--lcp-teal); margin-right: 6px;"></i> Facturas y Comprobantes (@Documentos.Count)
+                </span>
+                @if (!LcpDomainHelpers.EsConductor(CurrentUser?.Rol))
+                {
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => MostrarPanelSubirDoc = !MostrarPanelSubirDoc">
+                        <i class="fa-solid fa-upload"></i>
+                        <span>Adjuntar</span>
+                    </button>
+                }
+            </div>
+
+            @if (MostrarPanelSubirDoc && !LcpDomainHelpers.EsConductor(CurrentUser?.Rol))
+            {
+                <div class="info-box-soft" style="margin-bottom: 10px; background: #FEF5E7;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Tipo de Comprobante</label>
+                        <select class="form-select-lcp" @bind="TipoDocUpload">
+                            <option value="Factura">Factura Comercial</option>
+                            <option value="Remito">Remito Firmado</option>
+                            <option value="ConstanciaPago">Comprobante de Pago</option>
+                            <option value="CartaDePorte">Carta de Porte</option>
+                        </select>
+                    </div>
+                    <div class="upload-dropzone-lcp" style="margin-bottom: 8px;">
+                        <InputFile OnChange="e => ArchivoDocUpload = e.File" accept=".pdf,image/*" />
+                    </div>
+                    <button type="button" class="btn-lcp-primary btn-lcp-sm" style="width: 100%;" @onclick="SubirDocumentoSolicitud" disabled="@(IsUploading || ArchivoDocUpload == null)">
+                        <span>@(IsUploading ? "Subiendo..." : "Subir Comprobante")</span>
+                    </button>
+                </div>
+            }
+
+            @if (!Documentos.Any())
+            {
+                <div style="font-size: 0.78rem; color: var(--lcp-text-muted); text-align: center; padding: 12px;">
+                    Aún no hay facturas ni remitos adjuntos a esta operación.
+                </div>
+            }
+            else
+            {
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    @foreach (var doc in Documentos)
+                    {
+                        var url = LcpDomainHelpers.ResolveUploadUrl(ApiBaseUrl, doc.RutaUrl);
+                        <div class="info-box-soft" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <div style="min-width: 0;">
+                                <div style="font-weight: 800; font-size: 0.78rem; color: var(--lcp-navy);">@LcpDomainHelpers.NombreLegibleDocumento(doc.TipoDocumento)</div>
+                                <div style="font-size: 0.7rem; color: var(--lcp-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    @doc.NombreArchivo · @doc.FechaSubida.ToString("dd/MM HH:mm")
+                                </div>
+                            </div>
+                            <a href="@url" target="_blank" class="btn-lcp-outline btn-lcp-sm">
+                                <i class="fa-solid fa-eye"></i>
+                                <span>Abrir</span>
+                            </a>
+                        </div>
+                    }
+                </div>
             }
         </div>
     </div>
 }
 
-<!-- Modal Descargar y Guardar Mercadería -->
-@if (MostrarModalDescarga && Solicitud != null)
+@* Modal Asignar Turno y Chofer (Operador/Admin) *@
+@if (MostrarModalAsignar && Solicitud != null)
 {
-    <div class="modal-overlay" @onclick="() => MostrarModalDescarga = false">
-        <div class="modal-content-mobile" @onclick:stopPropagation="true">
+    <div class="modal-overlay" @onclick="() => MostrarModalAsignar = false">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
             <div class="modal-handle-bar"></div>
-            <div class="modal-header-lcp">
+            <div class="modal-header-mobile">
                 <div>
-                    <h3 style="font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Guardar en Dársena</h3>
-                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Confirmar descarga física y generar lote</div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Programar Turno</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@Solicitud.CodigoSolicitud · @Solicitud.DarsenaCodigo</div>
                 </div>
-                <button style="background: none; border: none; font-size: 1.2rem; color: #94A3B8; cursor: pointer;" @onclick="() => MostrarModalDescarga = false">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <button type="button" class="btn-close-modal" @onclick="() => MostrarModalAsignar = false">✕</button>
             </div>
 
             <div class="modal-body-scroll">
                 <div class="form-group-lcp">
-                    <label class="form-label-lcp">Código de Lote Generado</label>
-                    <input type="text" class="form-input-lcp" @bind="DescargaModel.CodigoLote" />
+                    <label class="form-label-lcp">Fecha y Hora Oficial del Turno *</label>
+                    <input type="datetime-local" class="form-input-lcp" @bind="TurnoProgramadoTemp" />
                 </div>
+
+                @if (Solicitud.ModalidadTransporte == ModalidadTransporte.FlotaLCP)
+                {
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Chofer Oficial Flota LCP *</label>
+                        <select class="form-select-lcp" @bind="AsignarModel.ConductorId">
+                            <option value="">-- Seleccionar Chofer --</option>
+                            @foreach (var ch in ChoferesFlota)
+                            {
+                                <option value="@ch.Id">@ch.NombreCompleto (@ch.PatenteCamion)</option>
+                            }
+                        </select>
+                    </div>
+                }
+                else
+                {
+                    <div class="info-box-soft" style="margin-bottom: 12px; font-size: 0.78rem;">
+                        <strong>Chofer Propio asignado por el Cliente:</strong> @(Solicitud.ConductorNombreCompleto ?? "Designado por empresa")
+                    </div>
+                }
 
                 <div class="form-group-lcp">
-                    <label class="form-label-lcp">Descripción del Producto</label>
-                    <input type="text" class="form-input-lcp" @bind="DescargaModel.ProductoDescripcion" />
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div class="form-group-lcp">
-                        <label class="form-label-lcp">Unidades</label>
-                        <input type="number" class="form-input-lcp" @bind="DescargaModel.CantidadUnidades" />
-                    </div>
-                    <div class="form-group-lcp">
-                        <label class="form-label-lcp">Cajas / Bultos</label>
-                        <input type="number" class="form-input-lcp" @bind="DescargaModel.CantidadBultosCajas" />
-                    </div>
-                </div>
-
-                <div class="form-group-lcp">
-                    <label class="form-label-lcp">Ubicación Interna en Dársena</label>
-                    <input type="text" class="form-input-lcp" placeholder="Ej: Racks A1 - Nivel 2" @bind="DescargaModel.UbicacionInternaDarsena" />
+                    <label class="form-label-lcp">Observaciones Operador</label>
+                    <input type="text" class="form-input-lcp" placeholder="Ej: Presentar remito al ingresar por San Martín 245" @bind="AsignarModel.ObservacionesOperador" />
                 </div>
             </div>
 
             <div class="modal-footer-lcp">
-                <button class="btn-lcp-outline" @onclick="() => MostrarModalDescarga = false">Cancelar</button>
-                <button class="btn-lcp-gold" @onclick="ConfirmarDescarga">
-                    <i class="fa-solid fa-check"></i>
-                    <span>Confirmar y Guardar</span>
+                <button type="button" class="btn-lcp-outline" @onclick="() => MostrarModalAsignar = false">Cerrar</button>
+                <button type="button" class="btn-lcp-primary" @onclick="ConfirmarAsignacion">Confirmar Turno</button>
+            </div>
+        </div>
+    </div>
+}
+
+@* Modal Descarga o Despacho Físico en Muelle (CompletarDescargaDto completo) *@
+@if (MostrarModalDescarga && Solicitud != null)
+{
+    <div class="modal-overlay" @onclick="() => MostrarModalDescarga = false">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">
+                        @(EsDespacho ? "Confirmar Despacho y Descuento" : "Descargar y Guardar Lote")
+                    </h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">@Solicitud.DarsenaCodigo · Impacto real en inventario</div>
+                </div>
+                <button type="button" class="btn-close-modal" @onclick="() => MostrarModalDescarga = false">✕</button>
+            </div>
+
+            <div class="modal-body-scroll">
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Código de Lote *</label>
+                    <input type="text" class="form-input-lcp" @bind="DescargaModel.CodigoLote" readonly="@EsDespacho" />
+                </div>
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Descripción del Producto *</label>
+                    <input type="text" class="form-input-lcp" @bind="DescargaModel.ProductoDescripcion" readonly="@EsDespacho" />
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">@(EsDespacho ? "Unidades Descontadas *" : "Unidades *")</label>
+                        <input type="number" min="1" class="form-input-lcp" @bind="DescargaModel.CantidadUnidades" />
+                    </div>
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Bultos / Cajas</label>
+                        <input type="number" min="0" class="form-input-lcp" @bind="DescargaModel.CantidadBultosCajas" />
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Peso Real (kg) *</label>
+                        <input type="number" step="any" class="form-input-lcp" @bind="DescargaModel.PesoKg" />
+                    </div>
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Volumen (m³) *</label>
+                        <input type="number" step="any" class="form-input-lcp" @bind="DescargaModel.VolumenM3" />
+                    </div>
+                </div>
+                @if (!EsDespacho)
+                {
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Ubicación Interna en Dársena *</label>
+                        <input type="text" class="form-input-lcp" @bind="DescargaModel.UbicacionInternaDarsena" />
+                    </div>
+                }
+            </div>
+
+            <div class="modal-footer-lcp">
+                <button type="button" class="btn-lcp-outline" @onclick="() => MostrarModalDescarga = false">Cancelar</button>
+                <button type="button" class="btn-lcp-gold" @onclick="ConfirmarDescarga">
+                    <span>@(EsDespacho ? "Confirmar Despacho" : "Confirmar Descarga")</span>
                 </button>
             </div>
         </div>
     </div>
 }
 
-<!-- Modal Asignar Recursos -->
-@if (MostrarModalAsignar && Solicitud != null)
+@* Modal Cancelar / Rechazar *@
+@if (MostrarModalCancelar && Solicitud != null)
 {
-    <div class="modal-overlay" @onclick="() => MostrarModalAsignar = false">
-        <div class="modal-content-mobile" @onclick:stopPropagation="true">
+    <div class="modal-overlay" @onclick="() => MostrarModalCancelar = false">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
             <div class="modal-handle-bar"></div>
-            <div class="modal-header-lcp">
-                <div>
-                    <h3 style="font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Asignar Recursos</h3>
-                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Programar turno, chofer y dársena</div>
-                </div>
-                <button style="background: none; border: none; font-size: 1.2rem; color: #94A3B8; cursor: pointer;" @onclick="() => MostrarModalAsignar = false">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+            <div class="modal-header-mobile">
+                <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: #991B1B;">Cancelar / Rechazar Operación</h3>
+                <button type="button" class="btn-close-modal" @onclick="() => MostrarModalCancelar = false">✕</button>
             </div>
-
             <div class="modal-body-scroll">
                 <div class="form-group-lcp">
-                    <label class="form-label-lcp">Dársena Asignada</label>
-                    <select class="form-select-lcp" @bind="AsignarModel.DarsenaId">
-                        <option value="1">Dársena 1 (Libre)</option>
-                        <option value="2">Dársena 2 (Alquiler Pampeana)</option>
-                        <option value="3">Dársena 3</option>
-                        <option value="4">Dársena 4</option>
-                        <option value="5">Dársena 5</option>
-                    </select>
-                </div>
-
-                <div class="form-group-lcp">
-                    <label class="form-label-lcp">Conductor Flota LCP</label>
-                    <select class="form-select-lcp" @bind="AsignarModel.ConductorId">
-                        <option value="5">Esteban Morales (Mercedes-Benz Actros)</option>
-                        <option value="6">Javier Díaz (Scania R450)</option>
-                    </select>
-                </div>
-
-                <div class="form-group-lcp">
-                    <label class="form-label-lcp">Horario Programado</label>
-                    <input type="datetime-local" class="form-input-lcp" @bind="TurnoProgramadoTemp" />
+                    <label class="form-label-lcp">Motivo de Cancelación / Rechazo</label>
+                    <textarea rows="3" class="form-textarea-lcp" placeholder="Detalle el motivo..." @bind="MotivoCancelacion"></textarea>
                 </div>
             </div>
-
             <div class="modal-footer-lcp">
-                <button class="btn-lcp-outline" @onclick="() => MostrarModalAsignar = false">Cerrar</button>
-                <button class="btn-lcp-primary" @onclick="ConfirmarAsignacion">
-                    <i class="fa-solid fa-check"></i>
-                    <span>Programar Solicitud</span>
-                </button>
+                <button type="button" class="btn-lcp-outline" @onclick="() => MostrarModalCancelar = false">Volver</button>
+                <button type="button" class="btn-lcp-primary" style="background: #B91C1C;" @onclick="ConfirmarCancelacion">Confirmar Cancelación</button>
             </div>
         </div>
     </div>
@@ -301,17 +381,54 @@ else
 @code {
     [Parameter] public int Id { get; set; }
 
+    private UsuarioDto? CurrentUser;
+    private string? ApiBaseUrl;
     private SolicitudOperacionDto? Solicitud;
+    private List<DocumentoAdjuntoDto> Documentos = new();
+    private List<ConductorDetalleDto> ChoferesFlota = new();
     private bool IsLoading = true;
-    private bool MostrarModalDescarga = false;
+    private bool IsUploading = false;
+
     private bool MostrarModalAsignar = false;
+    private bool MostrarModalDescarga = false;
+    private bool MostrarModalCancelar = false;
+    private bool MostrarPanelSubirDoc = false;
+
+    private string TipoDocUpload = "Factura";
+    private IBrowserFile? ArchivoDocUpload;
+    private string MotivoCancelacion = "";
 
     private CompletarDescargaDto DescargaModel = new();
     private AsignarSolicitudDto AsignarModel = new();
     private DateTime TurnoProgramadoTemp = DateTime.Now.AddHours(2);
 
+    private bool EsDespacho => Solicitud?.TipoOperacion == TipoOperacionSolicitud.DespachoRetiro;
+    private bool PuedeOperarMuelle => LcpDomainHelpers.PuedeGestionarPatioYTurnos(CurrentUser?.Rol);
+    private bool PuedeCancelar => Solicitud != null &&
+        Solicitud.Estado != EstadoSolicitud.Completada &&
+        Solicitud.Estado != EstadoSolicitud.Cancelada &&
+        (PuedeOperarMuelle || (LcpDomainHelpers.EsCliente(CurrentUser?.Rol) && (Solicitud.Estado == EstadoSolicitud.Pendiente || Solicitud.Estado == EstadoSolicitud.Programada)));
+
+    private bool CamionLlegoAMuelle
+    {
+        get
+        {
+            if (Solicitud == null) return false;
+            var obs = Solicitud.ViajeInfo?.ObservacionesChofer ?? "";
+            return Solicitud.EstadoViaje >= EstadoViaje.EnPredioDarsena
+                || (Solicitud.ViajeInfo?.EstadoViaje >= EstadoViaje.EnPredioDarsena)
+                || Solicitud.FechaHoraIngresoReal.HasValue
+                || obs.Contains("Paso 5") || obs.Contains("Paso 3") || obs.Contains("Paso 2: Llegada")
+                || obs.Contains("Arrib", StringComparison.OrdinalIgnoreCase)
+                || obs.Contains("Lleg", StringComparison.OrdinalIgnoreCase)
+                || obs.Contains("San Martín", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        CurrentUser = await TokenStorage.GetUserAsync();
+        ApiBaseUrl = await TokenStorage.GetApiBaseUrlAsync();
         await Cargar();
     }
 
@@ -320,28 +437,28 @@ else
         IsLoading = true;
         try
         {
-            Solicitud = await ApiClient.GetSolicitudByIdAsync(Id);
+            var tSol = ApiClient.GetSolicitudByIdAsync(Id);
+            var tDocs = ApiClient.GetDocumentosPorSolicitudAsync(Id);
+            await Task.WhenAll(tSol, tDocs);
+
+            Solicitud = tSol.Result;
+            Documentos = tDocs.Result;
+
             if (Solicitud != null)
             {
-                DescargaModel = new CompletarDescargaDto
-                {
-                    SolicitudId = Solicitud.Id,
-                    CodigoLote = $"LOT-{DateTime.UtcNow:yyyyMMdd}-{Solicitud.Id}",
-                    ProductoDescripcion = Solicitud.DescripcionMercaderia,
-                    CantidadUnidades = 200,
-                    CantidadBultosCajas = 25,
-                    PesoKg = Solicitud.PesoTotalKg,
-                    VolumenM3 = Solicitud.VolumenTotalM3,
-                    UbicacionInternaDarsena = "Racks A2 - Sector Carga"
-                };
-
+                TurnoProgramadoTemp = Solicitud.FechaSalidaCliente ?? DateTime.Now.AddHours(2);
                 AsignarModel = new AsignarSolicitudDto
                 {
                     SolicitudId = Solicitud.Id,
                     DarsenaId = Solicitud.DarsenaId,
-                    ConductorId = 5,
-                    ResponsableDepositoId = 2
+                    ConductorId = Solicitud.ConductorAsignadoId,
+                    ObservacionesOperador = Solicitud.ObservacionesOperador
                 };
+
+                if (PuedeOperarMuelle)
+                {
+                    ChoferesFlota = await ApiClient.GetConductoresDetalleAsync(estado: EstadoPostulacionAlta.Aprobada, tipo: TipoConductor.FlotaLCP);
+                }
             }
         }
         finally
@@ -350,49 +467,127 @@ else
         }
     }
 
-    private async Task ConfirmarDescarga()
+    private async Task AbrirModalDescarga()
     {
-        var ok = await ApiClient.CompletarDescargaAsync(DescargaModel);
-        if (ok)
+        if (Solicitud == null) return;
+        int unidades = Solicitud.CantidadRetirada ?? 10;
+        DescargaModel = new CompletarDescargaDto
         {
-            Notifier.Success("Mercadería descargada y stock incorporado al inventario.");
-            MostrarModalDescarga = false;
-            await Cargar();
-        }
-        else
-        {
-            Notifier.Error("No se pudo completar la descarga.");
-        }
+            SolicitudId = Solicitud.Id,
+            EsRetiro = EsDespacho,
+            LoteInventarioId = Solicitud.LoteInventarioId,
+            CantidadRetirada = unidades,
+            CodigoLote = Solicitud.LoteCodigo ?? $"LOT-{DateTime.UtcNow:yyyyMMdd}-{Solicitud.Id}",
+            ProductoDescripcion = Solicitud.DescripcionMercaderia,
+            CantidadUnidades = unidades,
+            CantidadBultosCajas = 2,
+            PesoKg = Solicitud.PesoTotalKg,
+            VolumenM3 = Solicitud.VolumenTotalM3,
+            UbicacionInternaDarsena = "Muelle Central / Pasillo de Carga"
+        };
+        MostrarModalDescarga = true;
     }
 
     private async Task ConfirmarAsignacion()
     {
+        if (Solicitud == null) return;
+        if (Solicitud.ModalidadTransporte == ModalidadTransporte.FlotaLCP && !AsignarModel.ConductorId.HasValue)
+        {
+            Notifier.Warning("Seleccioná un chofer oficial de Flota LCP.");
+            return;
+        }
+
         AsignarModel.FechaHoraTurnoProgramado = TurnoProgramadoTemp;
-        var ok = await ApiClient.AsignarSolicitudAsync(AsignarModel);
+        var (ok, msg) = await ApiClient.AsignarSolicitudAsync(AsignarModel);
         if (ok)
         {
-            Notifier.Success("Operación programada exitosamente.");
+            Notifier.Success(msg);
             MostrarModalAsignar = false;
             await Cargar();
         }
         else
         {
-            Notifier.Error("No se pudo asignar la solicitud.");
+            Notifier.Error(msg);
         }
     }
 
-    private async Task CancelarSolicitud()
+    private async Task IniciarOperacionEnMuelle()
     {
         if (Solicitud == null) return;
-        var ok = await ApiClient.CancelarSolicitudAsync(new CancelarSolicitudDto { SolicitudId = Solicitud.Id, Motivo = "Cancelado por usuario móvil" });
+        var ok = await ApiClient.CambiarEstadoSolicitudAsync(Solicitud.Id, EstadoSolicitud.EnCurso);
         if (ok)
         {
-            Notifier.Warning("La solicitud fue cancelada.");
+            Notifier.Success("Operación marcada En Curso (camión en muelle).");
             await Cargar();
+        }
+        else
+        {
+            Notifier.Error("No se pudo iniciar la operación.");
         }
     }
 
-    private string GetStatusClass(EstadoSolicitud estado) => estado switch
+    private async Task ConfirmarDescarga()
+    {
+        DescargaModel.CantidadRetirada = DescargaModel.CantidadUnidades;
+        var (ok, msg) = await ApiClient.CompletarDescargaAsync(DescargaModel);
+        if (ok)
+        {
+            Notifier.Success(msg);
+            MostrarModalDescarga = false;
+            await Cargar();
+        }
+        else
+        {
+            Notifier.Error(msg);
+        }
+    }
+
+    private async Task SubirDocumentoSolicitud()
+    {
+        if (Solicitud == null || ArchivoDocUpload == null) return;
+        IsUploading = true;
+        try
+        {
+            var doc = await ApiClient.SubirDocumentoAsync(ArchivoDocUpload, TipoDocUpload, solicitudId: Solicitud.Id);
+            if (doc != null)
+            {
+                Notifier.Success($"Comprobante '{doc.NombreArchivo}' adjuntado.");
+                ArchivoDocUpload = null;
+                MostrarPanelSubirDoc = false;
+                Documentos = await ApiClient.GetDocumentosPorSolicitudAsync(Solicitud.Id);
+            }
+            else
+            {
+                Notifier.Error("No se pudo subir el comprobante.");
+            }
+        }
+        finally
+        {
+            IsUploading = false;
+        }
+    }
+
+    private async Task ConfirmarCancelacion()
+    {
+        if (Solicitud == null) return;
+        var ok = await ApiClient.CancelarSolicitudAsync(new CancelarSolicitudDto
+        {
+            SolicitudId = Solicitud.Id,
+            Motivo = string.IsNullOrWhiteSpace(MotivoCancelacion) ? "Cancelado desde aplicación móvil" : MotivoCancelacion
+        });
+        if (ok)
+        {
+            Notifier.Warning("Operación cancelada.");
+            MostrarModalCancelar = false;
+            await Cargar();
+        }
+        else
+        {
+            Notifier.Error("No se pudo cancelar la solicitud.");
+        }
+    }
+
+    private static string GetStatusClass(EstadoSolicitud estado) => estado switch
     {
         EstadoSolicitud.Pendiente => "bg-pendiente",
         EstadoSolicitud.Programada => "bg-programada",
@@ -402,4 +597,3 @@ else
         _ => "bg-pendiente"
     };
 }
-

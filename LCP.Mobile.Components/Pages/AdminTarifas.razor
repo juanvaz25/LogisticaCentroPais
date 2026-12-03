@@ -1,74 +1,64 @@
 @page "/admin/tarifas"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject UiNotificationService Notifier
-@inject NavigationManager Nav
 
+@* CONFIGURACIÓN DE TARIFAS LCP (ROL: Administrador):
+   Paridad 1:1 con Admin/Tarifas.cshtml en LCP.Web. *@
 <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px;">
-    <!-- Title -->
-    <div>
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Tarifario LCP</h2>
-        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Configuración de valores logísticos y alquiler de dársenas</div>
-    </div>
-
-    @if (IsLoading)
+    @if (!LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
     {
-        <div style="text-align: center; padding: 40px; color: var(--lcp-text-muted);">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal); margin-bottom: 8px;"></i>
-            <div style="font-size: 0.8rem;">Cargando tarifas desde LCP.Api...</div>
-        </div>
-    }
-    else if (!Tarifas.Any())
-    {
-        <div class="card-lcp" style="text-align: center; padding: 30px;">
-            <i class="fa-solid fa-tags" style="font-size: 2rem; color: #CBD5E1; margin-bottom: 8px;"></i>
-            <div style="font-weight: 700; color: var(--lcp-navy);">No se encontraron tarifas configuradas</div>
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Acceso Exclusivo Administrador</div>
         </div>
     }
     else
     {
-        <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Tarifario LCP</h2>
+            <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Cánones de alquiler, flete y estadía en depósito</div>
+        </div>
+
+        @if (IsLoading)
+        {
+            <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+                <div style="font-size: 0.8rem; margin-top: 6px;">Cargando tarifas...</div>
+            </div>
+        }
+        else if (!Tarifas.Any())
+        {
+            <div class="card-lcp" style="text-align: center; padding: 28px;">
+                <div style="font-weight: 800; color: var(--lcp-navy);">No se encontraron tarifas configuradas</div>
+            </div>
+        }
+        else
+        {
             @foreach (var t in Tarifas)
             {
-                <div class="card-lcp" style="margin-bottom: 0; padding: 14px; border-left: 4px solid var(--lcp-gold);">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-                        <div>
-                            <span style="font-size: 0.65rem; font-weight: 700; color: #64748B; font-family: monospace;">@t.CodigoConcepto</span>
-                            <div style="font-weight: 800; font-size: 0.9rem; color: var(--lcp-navy);">@t.Descripcion</div>
-                        </div>
-                    </div>
+                <div class="card-lcp" style="margin-bottom: 0; border-left: 4px solid var(--lcp-gold);">
+                    <div style="font-size: 0.68rem; font-weight: 700; color: var(--lcp-text-muted); font-family: monospace;">@t.CodigoConcepto</div>
+                    <div style="font-weight: 800; font-size: 0.92rem; color: var(--lcp-navy); margin-bottom: 8px;">@t.Descripcion</div>
 
                     @if (TarifaEnEdicion == t.CodigoConcepto)
                     {
-                        <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px;">
+                        <div style="display: flex; gap: 8px; align-items: center;">
                             <div style="position: relative; flex: 1;">
-                                <span style="position: absolute; left: 10px; top: 10px; font-weight: 700; color: #64748B;">$</span>
-                                <input type="number" step="0.01" class="form-input" style="padding-left: 24px;" @bind="ValorNuevoTemp" />
+                                <span style="position: absolute; left: 10px; top: 11px; font-weight: 800; color: var(--lcp-text-muted);">$</span>
+                                <input type="number" step="0.01" class="form-input-lcp" style="padding-left: 24px;" @bind="ValorNuevoTemp" />
                             </div>
-                            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => GuardarTarifa(t.CodigoConcepto)" disabled="@IsSaving">
-                                @if (IsSaving)
-                                {
-                                    <i class="fa-solid fa-circle-notch fa-spin"></i>
-                                }
-                                else
-                                {
-                                    <i class="fa-solid fa-check"></i>
-                                    <span>Guardar</span>
-                                }
-                            </button>
-                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => TarifaEnEdicion = null" disabled="@IsSaving">
-                                ✕
-                            </button>
+                            <button type="button" class="btn-lcp-primary btn-lcp-sm" @onclick="() => GuardarTarifa(t.CodigoConcepto)" disabled="@IsSaving">Guardar</button>
+                            <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => TarifaEnEdicion = null" disabled="@IsSaving">✕</button>
                         </div>
                     }
                     else
                     {
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: #182330; border: 1px solid var(--lcp-border); padding: 8px 10px; border-radius: 8px;">
+                        <div class="info-box-soft" style="display: flex; justify-content: space-between; align-items: center;">
                             <div>
-                                <span style="font-size: 0.68rem; color: #94A3B8;">VALOR ACTUAL</span>
-                                <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF;">
-                                    $@t.ValorUnitario.ToString("N2")
-                                </div>
+                                <div style="font-size: 0.64rem; color: var(--lcp-text-muted); text-transform: uppercase;">Valor Vigente</div>
+                                <div style="font-size: 1.15rem; font-weight: 900; color: var(--lcp-navy);">$@t.ValorUnitario.ToString("N2")</div>
                             </div>
                             <button type="button" class="btn-lcp-outline btn-lcp-sm" @onclick="() => IniciarEdicion(t)">
                                 <i class="fa-solid fa-pen-to-square"></i>
@@ -78,37 +68,36 @@
                     }
                 </div>
             }
-        </div>
+        }
     }
 </div>
 
 @code {
+    private UsuarioDto? CurrentUser;
     private List<TarifaConfiguracionDto> Tarifas = new();
     private bool IsLoading = true;
     private bool IsSaving = false;
-    private string? TarifaEnEdicion = null;
-    private decimal ValorNuevoTemp = 0;
+    private string? TarifaEnEdicion;
+    private decimal ValorNuevoTemp;
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarTarifas();
+        CurrentUser = await TokenStorage.GetUserAsync();
+        if (LcpDomainHelpers.EsAdministrador(CurrentUser?.Rol))
+        {
+            await CargarTarifas();
+        }
+        else
+        {
+            IsLoading = false;
+        }
     }
 
     private async Task CargarTarifas()
     {
         IsLoading = true;
-        try
-        {
-            Tarifas = await ApiClient.GetTarifasAsync();
-        }
-        catch (Exception ex)
-        {
-            Notifier.Error($"Error al cargar tarifas: {ex.Message}");
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        try { Tarifas = await ApiClient.GetTarifasAsync(); }
+        finally { IsLoading = false; }
     }
 
     private void IniciarEdicion(TarifaConfiguracionDto t)
@@ -121,22 +110,17 @@
     {
         if (ValorNuevoTemp < 0)
         {
-            Notifier.Warning("El valor tarifario no puede ser negativo.");
+            Notifier.Warning("El valor debe ser positivo.");
             return;
         }
 
         IsSaving = true;
         try
         {
-            var ok = await ApiClient.ActualizarTarifaAsync(new ActualizarTarifaDto
-            {
-                CodigoConcepto = codigoConcepto,
-                NuevoValor = ValorNuevoTemp
-            });
-
+            var ok = await ApiClient.ActualizarTarifaAsync(new ActualizarTarifaDto { CodigoConcepto = codigoConcepto, NuevoValor = ValorNuevoTemp });
             if (ok)
             {
-                Notifier.Success("Tarifa actualizada exitosamente en LCP.Api.");
+                Notifier.Success("Tarifa actualizada en LCP.Api.");
                 TarifaEnEdicion = null;
                 await CargarTarifas();
             }
@@ -151,4 +135,3 @@
         }
     }
 }
-

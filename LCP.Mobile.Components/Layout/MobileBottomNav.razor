@@ -1,49 +1,254 @@
 @inject NavigationManager Nav
+@inject ITokenStorage TokenStorage
+@inject UiNotificationService Notifier
+@implements IDisposable
 
+@* BARRA DE NAVEGACIÓN INFERIOR DINÁMICA Y MENÚ DESPLEGABLE POR ROL:
+   Garantiza paridad RBAC 1:1 con el sidebar de LCP.Web/_Layout.cshtml.
+   Cada usuario ve únicamente los módulos habilitados para su rol. *@
 <nav class="mobile-bottom-nav">
-    <a href="/home" class="nav-item @(IsActive("/home") ? "active" : "")">
+    <a href="/home" class="nav-item-mobile @(IsActive("/home") ? "active" : "")">
         <i class="fa-solid fa-house"></i>
         <span>Inicio</span>
     </a>
 
-    <a href="/solicitudes" class="nav-item @(IsActive("/solicitudes") ? "active" : "")">
-        <i class="fa-solid fa-truck-ramp-box"></i>
-        <span>Operaciones</span>
-    </a>
+    @if (LcpDomainHelpers.EsConductor(RolActual))
+    {
+        <a href="/hoja-de-ruta" class="nav-item-mobile @(IsActive("/hoja-de-ruta") ? "active" : "")">
+            <i class="fa-solid fa-route"></i>
+            <span>Mis Viajes</span>
+        </a>
+        <a href="/solicitudes" class="nav-item-mobile @(IsActive("/solicitudes") ? "active" : "")">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span>Solicitudes</span>
+        </a>
+    }
+    else if (LcpDomainHelpers.EsCliente(RolActual))
+    {
+        <a href="/mis-darsenas" class="nav-item-mobile @(IsActive("/mis-darsenas") ? "active" : "")">
+            <i class="fa-solid fa-warehouse"></i>
+            <span>Dársenas</span>
+        </a>
+        <a href="/solicitudes" class="nav-item-mobile @(IsActive("/solicitudes") ? "active" : "")">
+            <i class="fa-solid fa-truck-ramp-box"></i>
+            <span>Solicitudes</span>
+        </a>
+    }
+    else if (LcpDomainHelpers.PuedeVerDarsenasPatio(RolActual))
+    {
+        @if (RolActual == RolUsuario.Auditor)
+        {
+            <a href="/facturacion" class="nav-item-mobile @(IsActive("/facturacion") ? "active" : "")">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Facturación</span>
+            </a>
+            <a href="/darsenas" class="nav-item-mobile @(IsActive("/darsenas") ? "active" : "")">
+                <i class="fa-solid fa-warehouse"></i>
+                <span>Dársenas</span>
+            </a>
+        }
+        else
+        {
+            <a href="/solicitudes" class="nav-item-mobile @(IsActive("/solicitudes") ? "active" : "")">
+                <i class="fa-solid fa-truck-ramp-box"></i>
+                <span>Solicitudes</span>
+            </a>
+            <a href="/darsenas" class="nav-item-mobile @(IsActive("/darsenas") ? "active" : "")">
+                <i class="fa-solid fa-warehouse"></i>
+                <span>Dársenas</span>
+            </a>
+        }
+    }
 
-    <a href="/darsenas" class="nav-item @(IsActive("/darsenas") ? "active" : "")">
-        <i class="fa-solid fa-warehouse"></i>
-        <span>Dársenas</span>
-    </a>
-
-    <a href="/calendario" class="nav-item @(IsActive("/calendario") ? "active" : "")">
-        <i class="fa-solid fa-calendar-days"></i>
-        <span>Agenda</span>
-    </a>
-
-    <a href="/chat" class="nav-item @(IsActive("/chat") ? "active" : "")">
+    <a href="/chat" class="nav-item-mobile @(IsActive("/chat") ? "active" : "")">
         <i class="fa-solid fa-comments"></i>
         <span>Chat</span>
-        <span class="nav-badge">1</span>
     </a>
+
+    <button type="button" class="nav-item-mobile @(MostrarMenu ? "active" : "")" @onclick="() => MostrarMenu = true">
+        <i class="fa-solid fa-bars"></i>
+        <span>Menú</span>
+    </button>
 </nav>
 
+@if (MostrarMenu)
+{
+    <div class="modal-overlay" @onclick="() => MostrarMenu = false">
+        <div class="modal-sheet-mobile" @onclick:stopPropagation="true">
+            <div class="modal-handle-bar"></div>
+            <div class="modal-header-mobile">
+                <div>
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--lcp-navy);">Menú de Navegación</h3>
+                    <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">
+                        @(CurrentUser?.NombreCompleto ?? "Usuario") · Rol: <strong>@(RolActual?.ToString() ?? "-")</strong>
+                    </div>
+                </div>
+                <button type="button" class="btn-close-modal" @onclick="() => MostrarMenu = false">✕</button>
+            </div>
+
+            <div class="modal-body-scroll" style="display: flex; flex-direction: column; gap: 8px;">
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/home")'>
+                    <i class="fa-solid fa-gauge" style="color: var(--lcp-teal); width: 20px;"></i>
+                    <span>Panel Principal</span>
+                </button>
+
+                @if (LcpDomainHelpers.PuedeVerDarsenasPatio(RolActual))
+                {
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/darsenas")'>
+                        <i class="fa-solid fa-warehouse" style="color: var(--lcp-teal); width: 20px;"></i>
+                        <span>Dársenas de Patio</span>
+                    </button>
+                }
+
+                @if (LcpDomainHelpers.EsCliente(RolActual))
+                {
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/mis-darsenas")'>
+                        <i class="fa-solid fa-warehouse" style="color: var(--lcp-teal); width: 20px;"></i>
+                        <span>Mis Dársenas (Contratos y Pagos)</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/inventario")'>
+                        <i class="fa-solid fa-boxes-stacked" style="color: #2B7A4B; width: 20px;"></i>
+                        <span>Mi Stock</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/mis-choferes")'>
+                        <i class="fa-solid fa-id-card" style="color: var(--lcp-gold); width: 20px;"></i>
+                        <span>Mis Choferes Propios</span>
+                    </button>
+                }
+
+                @if (LcpDomainHelpers.EsConductor(RolActual))
+                {
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/hoja-de-ruta")'>
+                        <i class="fa-solid fa-route" style="color: var(--lcp-gold); width: 20px;"></i>
+                        <span>Mis Viajes y Hoja de Ruta</span>
+                    </button>
+                }
+
+                @if (LcpDomainHelpers.PuedeVerSolicitudes(RolActual))
+                {
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/solicitudes")'>
+                        <i class="fa-solid fa-truck-ramp-box" style="color: var(--lcp-teal); width: 20px;"></i>
+                        <span>Solicitudes de Operación</span>
+                    </button>
+                }
+
+                @if (LcpDomainHelpers.PuedeCrearSolicitud(RolActual))
+                {
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/solicitudes/nueva")'>
+                        <i class="fa-solid fa-circle-plus" style="color: var(--lcp-gold); width: 20px;"></i>
+                        <span>Nueva Solicitud</span>
+                    </button>
+                }
+
+                @if (LcpDomainHelpers.PuedeVerFacturacion(RolActual))
+                {
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/facturacion")'>
+                        <i class="fa-solid fa-file-invoice-dollar" style="color: #6D28D9; width: 20px;"></i>
+                        <span>Facturación y Auditoría</span>
+                    </button>
+                }
+
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/calendario")'>
+                    <i class="fa-regular fa-calendar-days" style="color: var(--lcp-teal); width: 20px;"></i>
+                    <span>Calendario</span>
+                </button>
+
+                <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/chat")'>
+                    <i class="fa-solid fa-comments" style="color: var(--lcp-success); width: 20px;"></i>
+                    <span>Inbox / Chat</span>
+                </button>
+
+                @if (LcpDomainHelpers.EsAdministrador(RolActual))
+                {
+                    <div style="font-size: 0.7rem; font-weight: 800; color: var(--lcp-text-muted); text-transform: uppercase; margin-top: 8px; padding-left: 4px;">
+                        Administración LCP
+                    </div>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/admin/tarifas")'>
+                        <i class="fa-solid fa-tags" style="color: var(--lcp-teal); width: 20px;"></i>
+                        <span>Tarifas</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/admin/usuarios")'>
+                        <i class="fa-solid fa-users-gear" style="color: #B91C1C; width: 20px;"></i>
+                        <span>Personal Interno</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/admin/aprobaciones")'>
+                        <i class="fa-solid fa-user-check" style="color: var(--lcp-gold); width: 20px;"></i>
+                        <span>Aprobaciones</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; justify-content: flex-start; padding: 11px 14px;" @onclick='() => IrA("/admin/conductores")'>
+                        <i class="fa-solid fa-truck-front" style="color: var(--lcp-success); width: 20px;"></i>
+                        <span>Flota LCP (Choferes)</span>
+                    </button>
+                }
+
+                <div style="border-top: 1px solid var(--lcp-border); margin-top: 6px; padding-top: 10px; display: flex; gap: 8px;">
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="flex: 1;" @onclick='() => IrA("/perfil")'>
+                        <i class="fa-solid fa-user"></i>
+                        <span>Mi Perfil</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm" style="flex: 1; border-color: #FCA5A5; color: #B91C1C; background: #FEF2F2;" @onclick="CerrarSesion">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Cerrar Sesión</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
-    protected override void OnInitialized()
+    private string CurrentPath = "";
+    private UsuarioDto? CurrentUser;
+    private bool MostrarMenu = false;
+
+    private RolUsuario? RolActual => CurrentUser?.Rol;
+
+    protected override async Task OnInitializedAsync()
     {
-        Nav.LocationChanged += (s, e) => StateHasChanged();
+        CurrentUser = await TokenStorage.GetUserAsync();
+        CurrentPath = Nav.Uri;
+        Nav.LocationChanged += OnLocationChanged;
+        TokenStorage.OnChange += OnStorageChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        CurrentPath = e.Location;
+        MostrarMenu = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async void OnStorageChanged()
+    {
+        CurrentUser = await TokenStorage.GetUserAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void IrA(string ruta)
+    {
+        MostrarMenu = false;
+        Nav.NavigateTo(ruta);
+    }
+
+    private async Task CerrarSesion()
+    {
+        MostrarMenu = false;
+        await TokenStorage.ClearTokenAsync();
+        Notifier.Info("Sesión finalizada.");
+        Nav.NavigateTo("/login", replace: true);
     }
 
     private bool IsActive(string path)
     {
-        var current = new Uri(Nav.Uri).AbsolutePath.ToLowerInvariant();
+        var relative = "/" + Nav.ToBaseRelativePath(CurrentPath).TrimStart('/').ToLowerInvariant();
         var target = path.ToLowerInvariant();
+        if (target == "/home") return relative == "/home" || relative == "/";
+        return relative.StartsWith(target);
+    }
 
-        if (target == "/home")
-        {
-            return current == "/home";
-        }
-        return current.StartsWith(target);
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        TokenStorage.OnChange -= OnStorageChanged;
     }
 }
-

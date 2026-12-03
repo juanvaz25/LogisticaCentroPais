@@ -1,250 +1,457 @@
 @page "/solicitudes/nueva"
 @layout MobileLayout
 @inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
 @inject NavigationManager Nav
 @inject UiNotificationService Notifier
 
+@* FORMULARIO DE NUEVA SOLICITUD DE OPERACIÓN (ROL: Cliente):
+   Paridad 1:1 con Solicitudes/Nueva.cshtml de LCP.Web:
+   - Exige contrato de dársena Activo y valida volumen disponible (m³) en Arribos.
+   - En Despacho/Retiro, permite elegir Lote de Inventario, unidades a retirar y prorratea peso/volumen.
+   - Matriz de 20 ciudades argentinas conectadas con Santa Rosa (predio central LCP).
+   - Modalidad Flota LCP (doble viaje) vs Chofer Propio (tramo directo + selección de chofer propio aprobado). *@
 <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px;">
-    <!-- Title -->
-    <div>
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Nueva Solicitud de Operación</h2>
-        <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Programa un arribo o retiro de mercadería</div>
-    </div>
-
-    <EditForm Model="@Model" OnValidSubmit="GuardarSolicitud">
-        <DataAnnotationsValidator />
-
-        <!-- 1. Tipo de Operación -->
-        <div class="card-lcp" style="padding: 14px;">
-            <label class="form-label-lcp">Tipo de Operación</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <button type="button" class="btn-lcp-outline"
-                        style="@(Model.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background: #ECFDF5; border-color: #10B981; color: #047857; font-weight: 700;" : "")"
-                        @onclick="() => SeleccionarTipo(TipoOperacionSolicitud.ArriboIngreso)">
-                    <i class="fa-solid fa-arrow-down"></i>
-                    <span>Arribo / Ingreso</span>
-                </button>
-                <button type="button" class="btn-lcp-outline"
-                        style="@(Model.TipoOperacion == TipoOperacionSolicitud.DespachoRetiro ? "background: #EFF6FF; border-color: #3B82F6; color: #1D4ED8; font-weight: 700;" : "")"
-                        @onclick="() => SeleccionarTipo(TipoOperacionSolicitud.DespachoRetiro)">
-                    <i class="fa-solid fa-arrow-up"></i>
-                    <span>Despacho / Retiro</span>
-                </button>
-            </div>
+    @if (!EsClienteAutorizado)
+    {
+        <div class="card-lcp" style="text-align: center; padding: 28px;">
+            <i class="fa-solid fa-lock" style="font-size: 2rem; color: var(--lcp-danger); margin-bottom: 8px;"></i>
+            <div style="font-weight: 800; color: var(--lcp-navy);">Solo Empresas Clientes Pueden Crear Solicitudes</div>
+            <p style="font-size: 0.8rem; color: var(--lcp-text-muted);">
+                Según las reglas de LCP, el Cliente genera la solicitud y el Operador asigna turno/dársena.
+            </p>
+        </div>
+    }
+    else if (IsLoading)
+    {
+        <div style="text-align: center; padding: 36px; color: var(--lcp-text-muted);">
+            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: var(--lcp-teal);"></i>
+            <div style="font-size: 0.8rem; margin-top: 6px;">Cargando tus contratos, stock y choferes...</div>
+        </div>
+    }
+    else
+    {
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy); margin: 0;">Nueva Solicitud de Operación</h2>
+            <div style="font-size: 0.74rem; color: var(--lcp-text-muted);">Programación de ingreso o retiro desde tu dársena</div>
         </div>
 
-        <!-- 2. Modalidad de Transporte -->
-        <div class="card-lcp" style="padding: 14px;">
-            <label class="form-label-lcp">Modalidad de Transporte</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <button type="button" class="btn-lcp-outline"
-                        style="@(Model.ModalidadTransporte == ModalidadTransporte.FlotaLCP ? "background: var(--lcp-gold-light); border-color: var(--lcp-gold); color: #B45309; font-weight: 700;" : "")"
-                        @onclick="() => Model.ModalidadTransporte = ModalidadTransporte.FlotaLCP">
-                    <i class="fa-solid fa-truck"></i>
-                    <div style="text-align: left; line-height: 1.1;">
-                        <div>Flota LCP</div>
-                        <div style="font-size: 0.65rem; color: #94A3B8;">Doble Viaje</div>
-                    </div>
-                </button>
-                <button type="button" class="btn-lcp-outline"
-                        style="@(Model.ModalidadTransporte == ModalidadTransporte.ChoferPropio ? "background: #182330; border-color: var(--lcp-teal); color: #FFFFFF; font-weight: 700;" : "")"
-                        @onclick="() => Model.ModalidadTransporte = ModalidadTransporte.ChoferPropio">
-                    <i class="fa-solid fa-user-gear"></i>
-                    <div style="text-align: left; line-height: 1.1;">
-                        <div>Chofer Propio</div>
-                        <div style="font-size: 0.65rem; color: #94A3B8;">Envío Empresa</div>
-                    </div>
-                </button>
+        @if (!ContratosActivos.Any())
+        {
+            <div class="card-lcp" style="background: #FEF3C7; border-color: #FCD34D; color: #92400E;">
+                <div style="font-weight: 800; font-size: 0.86rem; margin-bottom: 4px;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Requisito Operativo: Dársena Activa
+                </div>
+                <div style="font-size: 0.78rem; margin-bottom: 10px;">
+                    Para solicitar arribos o retiros necesitás al menos una dársena alquilada y habilitada por Auditoría.
+                </div>
+                <a href="/mis-darsenas" class="btn-lcp-primary btn-lcp-sm">Solicitar Alquiler de Dársena</a>
             </div>
-        </div>
+        }
 
-        <!-- 3. Ciudades y Cálculo de Distancia -->
-        <div class="card-lcp" style="padding: 14px;">
-            <label class="form-label-lcp">Ruta Pampeana</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
-                <div>
-                    <span style="font-size: 0.7rem; color: #94A3B8;">Ciudad Origen</span>
-                    <select class="form-select-lcp" @bind="Model.CiudadOrigen" @bind:after="RecalcularDistancia">
-                        <option value="Santa Rosa (Base LCP)">Santa Rosa (Base LCP)</option>
-                        <option value="General Pico">General Pico</option>
-                        <option value="Realicó">Realicó</option>
-                        <option value="Toay">Toay</option>
-                        <option value="General Acha">General Acha</option>
-                        <option value="Eduardo Castex">Eduardo Castex</option>
+        <EditForm Model="@Model" OnValidSubmit="GuardarSolicitud">
+            <DataAnnotationsValidator />
+
+            @* 1. Dársena y Tipo *@
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">1. Dársena y Tipo de Movimiento</h3>
+
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Dársena Alquilada Activa *</label>
+                    <select class="form-select-lcp" @bind="Model.DarsenaId" @bind:after="OnDarsenaOrVolumeChanged">
+                        <option value="0">-- Seleccione dársena asignada --</option>
+                        @foreach (var c in ContratosActivos)
+                        {
+                            <option value="@c.DarsenaId">
+                                @c.DarsenaCodigo (Plan @c.PlanNombre · Disp: @c.VolumenDisponibleM3.ToString("N1")/@c.CapacidadMaximaM3.ToString("N0") m³@(c.EstaLlena ? " [COMPLETA]" : ""))
+                            </option>
+                        }
                     </select>
                 </div>
-                <div>
-                    <span style="font-size: 0.7rem; color: #94A3B8;">Ciudad Destino</span>
-                    <select class="form-select-lcp" @bind="Model.CiudadDestino" @bind:after="RecalcularDistancia">
-                        <option value="Santa Rosa (Base LCP)">Santa Rosa (Base LCP)</option>
-                        <option value="General Pico">General Pico</option>
-                        <option value="Realicó">Realicó</option>
-                        <option value="Toay">Toay</option>
-                        <option value="General Acha">General Acha</option>
-                        <option value="Eduardo Castex">Eduardo Castex</option>
-                    </select>
+
+                @if (ContratoSeleccionado != null)
+                {
+                    <div class="info-box-soft" style="font-size: 0.74rem; margin-bottom: 10px;">
+                        Capacidad libre en <strong>@ContratoSeleccionado.DarsenaCodigo</strong>:
+                        <strong style="color: @(ContratoSeleccionado.EstaLlena ? "#B91C1C" : "#2B7A4B");">
+                            @ContratoSeleccionado.VolumenDisponibleM3.ToString("N1") m³ disponibles
+                        </strong> de @ContratoSeleccionado.CapacidadMaximaM3.ToString("N0") m³ totales.
+                    </div>
+                }
+
+                <label class="form-label-lcp">Tipo de Operación *</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm"
+                            style="@(Model.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "background: #E8F5E9; border-color: #2B7A4B; color: #1B5E20;" : "")"
+                            @onclick="() => SeleccionarTipo(TipoOperacionSolicitud.ArriboIngreso)">
+                        <i class="fa-solid fa-arrow-down"></i>
+                        <span>Arribo / Ingreso</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm"
+                            style="@(Model.TipoOperacion == TipoOperacionSolicitud.DespachoRetiro ? "background: #E0F2FE; border-color: #28536B; color: #075985;" : "")"
+                            @onclick="() => SeleccionarTipo(TipoOperacionSolicitud.DespachoRetiro)">
+                        <i class="fa-solid fa-arrow-up"></i>
+                        <span>Despacho / Retiro</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Calculo badge -->
-            <div style="background: #182330; border: 1px solid var(--lcp-border); border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #F1F5F9;">
-                <div>
-                    <i class="fa-solid fa-route" style="color: var(--lcp-gold); margin-right: 6px;"></i>
-                    <span>Distancia calculada: <strong>@Model.DistanciaEstimadaKm km</strong></span>
+            @* 2. Mercadería o Retiro de Stock *@
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">
+                    2. @(Model.TipoOperacion == TipoOperacionSolicitud.DespachoRetiro ? "Productos en Stock a Retirar" : "Detalle de Mercadería a Ingresar")
+                </h3>
+
+                @if (Model.TipoOperacion == TipoOperacionSolicitud.DespachoRetiro)
+                {
+                    <div class="info-box-soft" style="margin-bottom: 12px; background: #FEF5E7; border-color: #E6C78B;">
+                        <div class="form-group-lcp">
+                            <label class="form-label-lcp">Lote en Stock *</label>
+                            <select class="form-select-lcp" @bind="LoteSeleccionadoId" @bind:after="OnLoteStockChanged">
+                                <option value="">-- Seleccionar producto de stock --</option>
+                                @foreach (var l in InventarioFiltrado)
+                                {
+                                    <option value="@l.Id">[@l.DarsenaCodigo] @l.ProductoDescripcion (@l.CodigoLote) · Disp: @l.CantidadUnidades u.</option>
+                                }
+                            </select>
+                        </div>
+
+                        @if (LoteSeleccionado != null)
+                        {
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <div>
+                                    <label class="form-label-lcp">Unidades a Retirar *</label>
+                                    <input type="number" min="1" max="@LoteSeleccionado.CantidadUnidades" class="form-input-lcp" @bind="CantidadRetiradaInput" @bind:after="RecalcularProrrateoLote" />
+                                    <span style="font-size: 0.68rem; color: var(--lcp-text-muted);">Máx: @LoteSeleccionado.CantidadUnidades u.</span>
+                                </div>
+                                <div>
+                                    <label class="form-label-lcp">Stock Restante</label>
+                                    <input type="text" readonly class="form-input-lcp" style="background: #EFECE6;" value="@($"{Math.Max(0, LoteSeleccionado.CantidadUnidades - CantidadRetiradaInput)} u.")" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Descripción de Mercadería / Bultos *</label>
+                    <InputText class="form-input-lcp" placeholder="Ej: 24 pallets de harina de trigo 000" @bind-Value="Model.DescripcionMercaderia" />
+                    <ValidationMessage For="@(() => Model.DescripcionMercaderia)" style="color: #B91C1C; font-size: 0.72rem;" />
                 </div>
-                <div style="color: #38BDF8; font-weight: 700;">
-                    <i class="fa-regular fa-clock"></i> ~@TiempoEstimadoTexto
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Peso Total (kg) *</label>
+                        <InputNumber class="form-input-lcp" @bind-Value="Model.PesoTotalKg" />
+                        <ValidationMessage For="@(() => Model.PesoTotalKg)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Volumen (m³) *</label>
+                        <InputNumber class="form-input-lcp" @bind-Value="Model.VolumenTotalM3" @bind:after="OnDarsenaOrVolumeChanged" />
+                        <ValidationMessage For="@(() => Model.VolumenTotalM3)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(ErrorCapacidad))
+                {
+                    <div style="background: #FFEBEE; border: 1px solid #EF9A9A; color: #991B1B; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; margin-top: 10px;">
+                        ⛔ @ErrorCapacidad
+                    </div>
+                }
+            </div>
+
+            @* 3. Ruta y Salida *@
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">3. Ruta, Ciudad y Fecha de Salida</h3>
+
+                <div class="form-group-lcp">
+                    @if (Model.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso)
+                    {
+                        <label class="form-label-lcp">Ciudad de Origen *</label>
+                        <select class="form-select-lcp" @bind="CiudadClienteSeleccionada" @bind:after="ActualizarRutaYDistancia">
+                            @foreach (var c in LcpDomainHelpers.CiudadesArgentina)
+                            {
+                                <option value="@c.Nombre">@c.Nombre (@c.KmASantaRosa km)</option>
+                            }
+                        </select>
+                        <div style="font-size: 0.72rem; color: var(--lcp-text-muted); margin-top: 4px;">
+                            Destino fijo: <strong>@LcpDomainHelpers.NodoCentralSantaRosa</strong>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="font-size: 0.72rem; color: var(--lcp-text-muted); margin-bottom: 6px;">
+                            Origen fijo: <strong>@LcpDomainHelpers.NodoCentralSantaRosa</strong>
+                        </div>
+                        <label class="form-label-lcp">Ciudad de Destino *</label>
+                        <select class="form-select-lcp" @bind="CiudadClienteSeleccionada" @bind:after="ActualizarRutaYDistancia">
+                            @foreach (var c in LcpDomainHelpers.CiudadesArgentina)
+                            {
+                                <option value="@c.Nombre">@c.Nombre (@c.KmASantaRosa km)</option>
+                            }
+                        </select>
+                    }
+                </div>
+
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">
+                        @(Model.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso ? "Fecha y Hora Salida desde Origen *" : "Fecha Solicitada de Retiro *")
+                    </label>
+                    <input type="datetime-local" class="form-input-lcp" @bind="FechaSalidaTemp" />
+                </div>
+
+                <div class="info-box-soft" style="display: flex; justify-content: space-between; font-size: 0.76rem;">
+                    <div>
+                        <i class="fa-solid fa-route" style="color: var(--lcp-gold);"></i>
+                        Distancia: <strong>@Model.DistanciaEstimadaKm.ToString("N0") km</strong>
+                    </div>
+                    <div style="color: var(--lcp-teal); font-weight: 800;">
+                        <i class="fa-regular fa-clock"></i> Llegada est: @FechaLlegadaEstimada.ToString("dd/MM HH:mm") hs
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- 4. Carga y Dársena -->
-        <div class="card-lcp" style="padding: 14px;">
-            <div class="form-group-lcp">
-                <label class="form-label-lcp">Descripción de Mercadería</label>
-                <InputText class="form-input-lcp" placeholder="Ej: 15 Pallets de Bebidas y Enlatados" @bind-Value="Model.DescripcionMercaderia" />
-                <ValidationMessage For="@(() => Model.DescripcionMercaderia)" style="color: #EF4444; font-size: 0.72rem; margin-top: 4px;" />
-            </div>
+            @* 4. Modalidad de Transporte y Chofer Propio *@
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">4. Modalidad de Transporte</h3>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-                <div>
-                    <label class="form-label-lcp">Peso Total (kg)</label>
-                    <InputNumber class="form-input-lcp" @bind-Value="Model.PesoTotalKg" />
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm"
+                            style="@(Model.ModalidadTransporte == ModalidadTransporte.FlotaLCP ? "background: #FEF5E7; border-color: #C2821E; color: #92400E;" : "")"
+                            @onclick="() => CambiarModalidad(ModalidadTransporte.FlotaLCP)">
+                        <i class="fa-solid fa-truck"></i>
+                        <span>Flota LCP (Ida/Vuelta)</span>
+                    </button>
+                    <button type="button" class="btn-lcp-outline btn-lcp-sm"
+                            style="@(Model.ModalidadTransporte == ModalidadTransporte.ChoferPropio ? "background: #E8EFF4; border-color: #28536B; color: #162E3B;" : "")"
+                            @onclick="() => CambiarModalidad(ModalidadTransporte.ChoferPropio)">
+                        <i class="fa-solid fa-id-card"></i>
+                        <span>Chofer Propio</span>
+                    </button>
                 </div>
-                <div>
-                    <label class="form-label-lcp">Volumen (m³)</label>
-                    <InputNumber class="form-input-lcp" @bind-Value="Model.VolumenTotalM3" />
-                </div>
+
+                @if (Model.ModalidadTransporte == ModalidadTransporte.ChoferPropio)
+                {
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Chofer Propio Aprobado Asignado *</label>
+                        <select class="form-select-lcp" @bind="Model.ConductorAsignadoId">
+                            <option value="">-- Seleccione chofer de su padrón --</option>
+                            @foreach (var ch in ChoferesPropiosAprobados)
+                            {
+                                <option value="@ch.Id">@ch.NombreCompleto - @ch.PatenteCamion (@ch.CapacidadCargaKg.ToString("N0") kg)</option>
+                            }
+                        </select>
+                        @if (!ChoferesPropiosAprobados.Any())
+                        {
+                            <div style="font-size: 0.72rem; color: #B91C1C; margin-top: 4px;">
+                                No tenés choferes propios aprobados. <a href="/mis-choferes">Registrar uno aquí</a>.
+                            </div>
+                        }
+                    </div>
+                }
             </div>
 
-            <div class="form-group-lcp">
-                <label class="form-label-lcp">Dársena Asignada</label>
-                <select class="form-select-lcp" @bind="Model.DarsenaId">
-                    <option value="2">Dársena 2 (Alquiler Vigente Pampeana)</option>
-                    <option value="1">Dársena 1 (General)</option>
-                    <option value="3">Dársena 3 (General)</option>
-                    <option value="4">Dársena 4 (General)</option>
-                </select>
-            </div>
-
-            <div class="form-group-lcp" style="margin-bottom: 0;">
-                <label class="form-label-lcp">Fecha y Hora Programada</label>
-                <input type="datetime-local" class="form-input-lcp" @bind="FechaHoraTurnoTemp" />
-            </div>
-        </div>
-
-        <!-- Submit Button -->
-        <button type="submit" class="btn-lcp-gold" disabled="@IsSubmitting">
-            @if (IsSubmitting)
-            {
-                <i class="fa-solid fa-circle-notch fa-spin"></i>
-                <span>Creando Solicitud...</span>
-            }
-            else
-            {
+            <button type="submit" class="btn-lcp-primary" disabled="@(IsSubmitting || !ContratosActivos.Any() || !string.IsNullOrWhiteSpace(ErrorCapacidad))">
                 <i class="fa-solid fa-paper-plane"></i>
-                <span>Confirmar y Enviar Solicitud</span>
-            }
-        </button>
-    </EditForm>
+                <span>@(IsSubmitting ? "Enviando Solicitud..." : "Enviar Solicitud de Operación")</span>
+            </button>
+        </EditForm>
+    }
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "darsenaId")] public int? QueryDarsenaId { get; set; }
+    [SupplyParameterFromQuery(Name = "loteId")] public int? QueryLoteId { get; set; }
+
+    private UsuarioDto? CurrentUser;
+    private List<ContratoAlquilerDarsenaDto> ContratosActivos = new();
+    private List<ConductorDetalleDto> ChoferesPropiosAprobados = new();
+    private List<LoteInventarioDto> Inventario = new();
+
     private CrearSolicitudDto Model = new()
     {
-        ClienteEmpresaId = 1,
-        DarsenaId = 2,
         TipoOperacion = TipoOperacionSolicitud.ArriboIngreso,
         ModalidadTransporte = ModalidadTransporte.FlotaLCP,
-        DescripcionMercaderia = "20 Pallets de Conservas y Productos Secos",
-        PesoTotalKg = 5400,
-        VolumenTotalM3 = 19.5m,
-        CiudadOrigen = "General Pico",
-        CiudadDestino = "Santa Rosa (Base LCP)",
-        DistanciaEstimadaKm = 145m
+        PesoTotalKg = 1000,
+        VolumenTotalM3 = 10
     };
 
-    private DateTime FechaHoraTurnoTemp = DateTime.Now.AddDays(1).Date.AddHours(10);
+    private string CiudadClienteSeleccionada = "Buenos Aires (CABA)";
+    private DateTime FechaSalidaTemp = DateTime.Now.AddDays(1).Date.AddHours(9);
+    private int? LoteSeleccionadoId;
+    private int CantidadRetiradaInput = 1;
+    private string? ErrorCapacidad;
+    private bool IsLoading = true;
     private bool IsSubmitting = false;
 
-    private string TiempoEstimadoTexto => Model.DistanciaEstimadaKm > 0
-        ? $"{(Model.DistanciaEstimadaKm / 70m):N1} hs"
-        : "Directo";
+    private bool EsClienteAutorizado => LcpDomainHelpers.EsCliente(CurrentUser?.Rol);
+    private ContratoAlquilerDarsenaDto? ContratoSeleccionado => ContratosActivos.FirstOrDefault(c => c.DarsenaId == Model.DarsenaId);
+    private LoteInventarioDto? LoteSeleccionado => Inventario.FirstOrDefault(l => l.Id == LoteSeleccionadoId);
+    private IEnumerable<LoteInventarioDto> InventarioFiltrado =>
+        Model.DarsenaId > 0 ? Inventario.Where(l => l.DarsenaId == Model.DarsenaId) : Inventario;
+
+    private DateTime FechaLlegadaEstimada
+    {
+        get
+        {
+            var (_, _, horas) = LcpDomainHelpers.CalcularRuta(CiudadClienteSeleccionada, Model.ModalidadTransporte);
+            return FechaSalidaTemp.AddHours(horas);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentUser = await TokenStorage.GetUserAsync();
+        if (!EsClienteAutorizado)
+        {
+            IsLoading = false;
+            return;
+        }
+
+        Model.ClienteEmpresaId = CurrentUser?.ClienteId ?? 1;
+
+        var tContratos = ApiClient.GetMisContratosAsync();
+        var tChoferes = ApiClient.GetConductoresDetalleAsync(estado: EstadoPostulacionAlta.Aprobada, tipo: TipoConductor.PropioCliente);
+        var tInv = ApiClient.GetInventarioAsync();
+        await Task.WhenAll(tContratos, tChoferes, tInv);
+
+        ContratosActivos = tContratos.Result.Where(c => c.Estado == EstadoContratoDarsena.Activo).ToList();
+        ChoferesPropiosAprobados = tChoferes.Result;
+        Inventario = tInv.Result;
+
+        if (QueryDarsenaId.HasValue)
+        {
+            Model.DarsenaId = QueryDarsenaId.Value;
+        }
+        else if (ContratosActivos.Any())
+        {
+            Model.DarsenaId = ContratosActivos.First().DarsenaId;
+        }
+
+        if (QueryLoteId.HasValue)
+        {
+            var lote = Inventario.FirstOrDefault(l => l.Id == QueryLoteId.Value);
+            if (lote != null)
+            {
+                Model.TipoOperacion = TipoOperacionSolicitud.DespachoRetiro;
+                Model.DarsenaId = lote.DarsenaId;
+                LoteSeleccionadoId = lote.Id;
+                CantidadRetiradaInput = Math.Min(10, Math.Max(1, lote.CantidadUnidades));
+                RecalcularProrrateoLote();
+            }
+        }
+
+        ActualizarRutaYDistancia();
+        OnDarsenaOrVolumeChanged();
+        IsLoading = false;
+    }
 
     private void SeleccionarTipo(TipoOperacionSolicitud tipo)
     {
         Model.TipoOperacion = tipo;
-        if (tipo == TipoOperacionSolicitud.ArriboIngreso)
-        {
-            Model.CiudadOrigen = "General Pico";
-            Model.CiudadDestino = "Santa Rosa (Base LCP)";
-        }
-        else
-        {
-            Model.CiudadOrigen = "Santa Rosa (Base LCP)";
-            Model.CiudadDestino = "General Pico";
-        }
-        RecalcularDistancia();
+        ActualizarRutaYDistancia();
+        OnDarsenaOrVolumeChanged();
     }
 
-    private void RecalcularDistancia()
+    private void CambiarModalidad(ModalidadTransporte modalidad)
     {
-        var origen = Model.CiudadOrigen ?? "";
-        var destino = Model.CiudadDestino ?? "";
+        Model.ModalidadTransporte = modalidad;
+        if (modalidad == ModalidadTransporte.FlotaLCP) Model.ConductorAsignadoId = null;
+        ActualizarRutaYDistancia();
+    }
 
-        if (origen == destino)
+    private void ActualizarRutaYDistancia()
+    {
+        var (kmTotal, _, _) = LcpDomainHelpers.CalcularRuta(CiudadClienteSeleccionada, Model.ModalidadTransporte);
+        Model.DistanciaEstimadaKm = kmTotal;
+        if (Model.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso)
         {
-            Model.DistanciaEstimadaKm = 10;
-        }
-        else if ((origen.Contains("Pico") && destino.Contains("Santa Rosa")) || (origen.Contains("Santa Rosa") && destino.Contains("Pico")))
-        {
-            Model.DistanciaEstimadaKm = 145;
-        }
-        else if ((origen.Contains("Realicó") && destino.Contains("Santa Rosa")) || (origen.Contains("Santa Rosa") && destino.Contains("Realicó")))
-        {
-            Model.DistanciaEstimadaKm = 180;
-        }
-        else if ((origen.Contains("Toay") && destino.Contains("Santa Rosa")) || (origen.Contains("Santa Rosa") && destino.Contains("Toay")))
-        {
-            Model.DistanciaEstimadaKm = 12;
-        }
-        else if ((origen.Contains("Acha") && destino.Contains("Santa Rosa")) || (origen.Contains("Santa Rosa") && destino.Contains("Acha")))
-        {
-            Model.DistanciaEstimadaKm = 105;
+            Model.CiudadOrigen = CiudadClienteSeleccionada;
+            Model.CiudadDestino = LcpDomainHelpers.NodoCentralSantaRosa;
         }
         else
         {
-            Model.DistanciaEstimadaKm = 90;
+            Model.CiudadOrigen = LcpDomainHelpers.NodoCentralSantaRosa;
+            Model.CiudadDestino = CiudadClienteSeleccionada;
+        }
+    }
+
+    private void OnLoteStockChanged()
+    {
+        if (LoteSeleccionado != null)
+        {
+            Model.DarsenaId = LoteSeleccionado.DarsenaId;
+            CantidadRetiradaInput = Math.Min(10, Math.Max(1, LoteSeleccionado.CantidadUnidades));
+            RecalcularProrrateoLote();
+        }
+    }
+
+    private void RecalcularProrrateoLote()
+    {
+        if (LoteSeleccionado == null) return;
+        Model.LoteInventarioId = LoteSeleccionado.Id;
+        Model.CantidadRetirada = CantidadRetiradaInput;
+        Model.DescripcionMercaderia = $"Retiro de {LoteSeleccionado.ProductoDescripcion} (Lote: {LoteSeleccionado.CodigoLote})";
+        if (LoteSeleccionado.CantidadUnidades > 0)
+        {
+            var ratio = (decimal)CantidadRetiradaInput / LoteSeleccionado.CantidadUnidades;
+            Model.PesoTotalKg = Math.Max(0.1m, Math.Round(ratio * LoteSeleccionado.PesoKg, 2));
+            Model.VolumenTotalM3 = Math.Max(0.01m, Math.Round(ratio * LoteSeleccionado.VolumenM3, 2));
+        }
+    }
+
+    private void OnDarsenaOrVolumeChanged()
+    {
+        ErrorCapacidad = null;
+        if (Model.TipoOperacion == TipoOperacionSolicitud.ArriboIngreso && ContratoSeleccionado != null)
+        {
+            if (ContratoSeleccionado.EstaLlena)
+            {
+                ErrorCapacidad = $"La dársena {ContratoSeleccionado.DarsenaCodigo} está al 100% de capacidad.";
+            }
+            else if (Model.VolumenTotalM3 > ContratoSeleccionado.VolumenDisponibleM3)
+            {
+                ErrorCapacidad = $"El volumen ({Model.VolumenTotalM3:N2} m³) supera los {ContratoSeleccionado.VolumenDisponibleM3:N2} m³ disponibles.";
+            }
         }
     }
 
     private async Task GuardarSolicitud()
     {
-        if (string.IsNullOrWhiteSpace(Model.DescripcionMercaderia))
+        if (Model.DarsenaId <= 0)
         {
-            Notifier.Warning("Por favor ingrese la descripción de la mercadería.");
+            Notifier.Warning("Seleccioná una dársena alquilada activa.");
+            return;
+        }
+
+        if (Model.ModalidadTransporte == ModalidadTransporte.ChoferPropio && !Model.ConductorAsignadoId.HasValue)
+        {
+            Notifier.Warning("Seleccioná un chofer propio aprobado de tu padrón.");
+            return;
+        }
+
+        OnDarsenaOrVolumeChanged();
+        if (!string.IsNullOrWhiteSpace(ErrorCapacidad))
+        {
+            Notifier.Error(ErrorCapacidad);
             return;
         }
 
         IsSubmitting = true;
         try
         {
-            Model.FechaHoraTurnoProgramado = FechaHoraTurnoTemp;
-            Model.FechaSalidaCliente = FechaHoraTurnoTemp.AddHours(-2);
-            var res = await ApiClient.CrearSolicitudAsync(Model);
-            if (res != null)
+            Model.FechaSalidaCliente = FechaSalidaTemp;
+            Model.FechaHoraTurnoProgramado = FechaLlegadaEstimada;
+            var (creada, msg) = await ApiClient.CrearSolicitudAsync(Model);
+            if (creada != null)
             {
-                Notifier.Success($"Solicitud {res.CodigoSolicitud} creada exitosamente.");
-                Nav.NavigateTo($"/solicitudes/{res.Id}");
+                Notifier.Success($"Solicitud {creada.CodigoSolicitud} creada exitosamente.");
+                Nav.NavigateTo($"/solicitudes/{creada.Id}");
             }
             else
             {
-                Notifier.Error("Ocurrió un error al registrar la solicitud.");
+                Notifier.Error(msg);
             }
-        }
-        catch (Exception ex)
-        {
-            Notifier.Error($"Error: {ex.Message}");
         }
         finally
         {
@@ -252,4 +459,3 @@
         }
     }
 }
-
