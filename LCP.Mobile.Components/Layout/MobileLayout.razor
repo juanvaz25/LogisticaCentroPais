@@ -78,7 +78,7 @@
     {
         var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').ToLowerInvariant().Split('?')[0];
         IsIntroOrLandingPage = path == "/" || path == "/intro";
-        IsAuthPage = path == "/login";
+        IsAuthPage = path == "/login" || path == "/registro-empresa" || path == "/postulacion-chofer";
         IsSubPage = path.Contains("/nueva") || path.Contains("/solicitudes/") || path.Contains("/chat/") || path.Contains("/hoja-de-ruta/");
 
         if (TokenStorage.CheckAndClearSessionExpired())

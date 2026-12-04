@@ -187,6 +187,40 @@ public class MobileApiClient : IMobileApiClient
         catch { return false; }
     }
 
+    public async Task<(bool Exitoso, string Mensaje)> RegistrarEmpresaAsync(RegistroEmpresaDto dto)
+    {
+        try
+        {
+            await PrepareHttpClientAsync();
+            var response = await _http.PostAsJsonAsync("api/Auth/registro-empresa", dto);
+            return await BuildMutationResultAsync(
+                response,
+                "Solicitud enviada con éxito. Revisá tu correo para confirmar tu dirección y habilitar la revisión del Administrador.",
+                "No se pudo registrar la empresa. Verificá que el CUIT o correo no existan previamente.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Error de conexión con la API: {ex.Message}");
+        }
+    }
+
+    public async Task<(bool Exitoso, string Mensaje)> PostulacionChoferAsync(PostulacionChoferDto dto)
+    {
+        try
+        {
+            await PrepareHttpClientAsync();
+            var response = await _http.PostAsJsonAsync("api/Auth/postulacion-chofer", dto);
+            return await BuildMutationResultAsync(
+                response,
+                "Postulación recibida con éxito. Confirmá tu correo electrónico desde el enlace enviado para remitir tu solicitud a LCP.",
+                "No se pudo procesar la postulación. Verificá que el CUIL o correo no estén ya registrados.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Error de conexión con la API: {ex.Message}");
+        }
+    }
+
     // ==========================================
     // 2. SOLICITUDES DE OPERACIÓN
     // ==========================================

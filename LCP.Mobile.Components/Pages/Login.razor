@@ -5,26 +5,26 @@
 @inject UiNotificationService Notifier
 
 @* PANTALLA DE LOGIN MÓVIL (COLORIMETRÍA CLARA MVC):
-   Sin botones de acceso rápido demo y sin botón de volver a intro,
-   manteniendo una experiencia limpia de autenticación en producción. *@
+   Incluye autenticación corporativa y accesos públicos a los formularios
+   de alta de Empresa Cliente y Postulación de Chofer (1:1 con LCP.Web). *@
 <div class="mobile-login-container">
-    <div style="text-align: center; margin-bottom: 24px;">
-        <div style="width: 110px; height: 110px; margin: 0 auto 12px; background-color: #FAF8F5; border: 1px solid #DDD7CD; border-radius: 22px; display: flex; align-items: center; justify-content: center; padding: 12px; box-shadow: 0 8px 20px rgba(22, 46, 59, 0.12);">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <div style="width: 100px; height: 100px; margin: 0 auto 10px; background-color: #FAF8F5; border: 1px solid #DDD7CD; border-radius: 22px; display: flex; align-items: center; justify-content: center; padding: 12px; box-shadow: 0 8px 20px rgba(22, 46, 59, 0.12);">
             <img src="_content/LCP.Mobile.Components/images/logo-lcp.png" alt="Logo LCP" style="width: 100%; height: 100%; object-fit: contain;" />
         </div>
-        <h1 style="font-size: 1.4rem; font-weight: 900; color: var(--lcp-navy); margin: 0 0 4px;">
+        <h1 style="font-size: 1.38rem; font-weight: 900; color: var(--lcp-navy); margin: 0 0 4px;">
             Logística Centro País
         </h1>
-        <p style="font-size: 0.8rem; color: var(--lcp-text-muted); margin: 0;">
+        <p style="font-size: 0.78rem; color: var(--lcp-text-muted); margin: 0;">
             Portal Operativo Móvil · Santa Rosa, La Pampa
         </p>
     </div>
 
-    <div class="card-lcp" style="padding: 22px 18px; border-top: 4px solid var(--lcp-gold); box-shadow: var(--shadow-md);">
+    <div class="card-lcp" style="padding: 20px 18px; border-top: 4px solid var(--lcp-gold); box-shadow: var(--shadow-md);">
         <h2 style="font-size: 1.05rem; font-weight: 800; color: var(--lcp-navy); margin: 0 0 4px;">
             Iniciar Sesión
         </h2>
-        <p style="font-size: 0.76rem; color: var(--lcp-text-muted); margin: 0 0 18px;">
+        <p style="font-size: 0.76rem; color: var(--lcp-text-muted); margin: 0 0 16px;">
             Ingresá con tus credenciales corporativas registradas en LCP.
         </p>
 
@@ -41,13 +41,13 @@
 
             <div class="form-group-lcp">
                 <label class="form-label-lcp">Correo Electrónico</label>
-                <InputText class="form-input-lcp" type="email" placeholder="usuario@empresa.com" @bind-Value="LoginModel.Email" />
+                <InputText class="form-input-lcp" type="email" enterkeyhint="next" placeholder="usuario@empresa.com" @bind-Value="LoginModel.Email" />
                 <ValidationMessage For="@(() => LoginModel.Email)" style="color: #B91C1C; font-size: 0.74rem; margin-top: 4px;" />
             </div>
 
             <div class="form-group-lcp">
                 <label class="form-label-lcp">Contraseña</label>
-                <InputText class="form-input-lcp" type="password" placeholder="••••••••" @bind-Value="LoginModel.Password" />
+                <InputText class="form-input-lcp" type="password" enterkeyhint="done" placeholder="••••••••" @bind-Value="LoginModel.Password" />
                 <ValidationMessage For="@(() => LoginModel.Password)" style="color: #B91C1C; font-size: 0.74rem; margin-top: 4px;" />
             </div>
 
@@ -66,7 +66,26 @@
         </EditForm>
     </div>
 
-    <div style="text-align: center; margin-top: 16px; font-size: 0.72rem; color: var(--lcp-text-muted);">
+    @* Sección de Registro Público (Empresas Clientes y Conductores - Paridad LCP.Web) *@
+    <div class="card-lcp" style="padding: 16px; margin-bottom: 0; border-left: 4px solid var(--lcp-teal);">
+        <div style="font-size: 0.78rem; font-weight: 800; color: var(--lcp-navy); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.4px;">
+            ¿Aún no tenés cuenta en LCP?
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <a href="/registro-empresa" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; flex-direction: column; padding: 10px 8px; gap: 4px; text-align: center;">
+                <i class="fa-solid fa-building" style="font-size: 1.15rem; color: var(--lcp-teal);"></i>
+                <span style="font-size: 0.76rem;">Registrar Empresa</span>
+            </a>
+
+            <a href="/postulacion-chofer" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; flex-direction: column; padding: 10px 8px; gap: 4px; text-align: center;">
+                <i class="fa-solid fa-truck" style="font-size: 1.15rem; color: var(--lcp-gold);"></i>
+                <span style="font-size: 0.76rem;">Postularme Chofer</span>
+            </a>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 14px; font-size: 0.72rem; color: var(--lcp-text-muted);">
         Conectado a servidor productivo LCP · Calle San Martín 245
     </div>
 </div>
