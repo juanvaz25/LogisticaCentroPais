@@ -1,0 +1,215 @@
+@page "/postulacion-chofer"
+@layout MobileLayout
+@inject IMobileApiClient ApiClient
+@inject NavigationManager Nav
+@inject UiNotificationService Notifier
+
+@* POSTULACIÓN PÚBLICA DE CONDUCTOR / CHOFER:
+   Paridad 1:1 con Home/PostulacionChofer.cshtml en LCP.Web.
+   Solicita datos personales, domicilio, unidad, declaración jurada y carga digital
+   de Licencia/LINTI y Póliza de Seguro vigente. *@
+<div style="min-height: 100dvh; background-color: var(--lcp-bg); padding: calc(16px + var(--safe-top)) 16px calc(44px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 14px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <a href="/login" class="btn-lcp-outline btn-lcp-sm" style="padding: 8px 12px;">
+            <i class="fa-solid fa-chevron-left"></i>
+            <span>Login</span>
+        </a>
+        <div>
+            <h1 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Postulación de Chofer</h1>
+            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Flota Centro País · Revisión documental</div>
+        </div>
+    </div>
+
+    @if (PostulacionExitosa)
+    {
+        <div class="card-lcp" style="border-top: 4px solid var(--lcp-success); text-align: center; padding: 24px 18px;">
+            <i class="fa-solid fa-circle-check" style="font-size: 2.4rem; color: var(--lcp-success); margin-bottom: 10px;"></i>
+            <h2 style="font-size: 1.05rem; font-weight: 800; color: var(--lcp-navy); margin: 0 0 8px;">¡Postulación Recibida!</h2>
+            <p style="font-size: 0.82rem; color: var(--lcp-text); line-height: 1.5; margin: 0 0 16px;">
+                @MensajeResultado
+            </p>
+            <a href="/login" class="btn-lcp-primary">Volver al Inicio de Sesión</a>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div style="background: #FFEBEE; border: 1px solid #EF9A9A; color: #991B1B; padding: 10px 12px; border-radius: 10px; font-size: 0.78rem; font-weight: 600;">
+                @MensajeError
+            </div>
+        }
+
+        <EditForm Model="@Model" OnValidSubmit="EnviarPostulacion">
+            <DataAnnotationsValidator />
+
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">1. Datos Personales y Contacto</h3>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Nombre *</label>
+                        <InputText class="form-input-lcp" placeholder="Carlos" @bind-Value="Model.Nombre" />
+                        <ValidationMessage For="@(() => Model.Nombre)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Apellido *</label>
+                        <InputText class="form-input-lcp" placeholder="Fernández" @bind-Value="Model.Apellido" />
+                        <ValidationMessage For="@(() => Model.Apellido)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Fecha Nacimiento *</label>
+                        <InputDate class="form-input-lcp" @bind-Value="Model.FechaNacimiento" />
+                    </div>
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">CUIL *</label>
+                        <InputText class="form-input-lcp" placeholder="20-33456789-3" @bind-Value="Model.CUIL" />
+                        <ValidationMessage For="@(() => Model.CUIL)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Celular / WhatsApp *</label>
+                        <InputText class="form-input-lcp" placeholder="2954-550148" @bind-Value="Model.CelularWhatsApp" />
+                        <ValidationMessage For="@(() => Model.CelularWhatsApp)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Correo Electrónico *</label>
+                        <InputText type="email" class="form-input-lcp" placeholder="chofer@correo.com" @bind-Value="Model.Email" />
+                        <ValidationMessage For="@(() => Model.Email)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                </div>
+
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Domicilio *</label>
+                    <InputText class="form-input-lcp" placeholder="Av. Colón 1250" @bind-Value="Model.Domicilio" />
+                    <ValidationMessage For="@(() => Model.Domicilio)" style="color: #B91C1C; font-size: 0.72rem;" />
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Localidad *</label>
+                        <InputText class="form-input-lcp" @bind-Value="Model.Localidad" />
+                        <ValidationMessage For="@(() => Model.Localidad)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Provincia *</label>
+                        <InputText class="form-input-lcp" @bind-Value="Model.Provincia" />
+                        <ValidationMessage For="@(() => Model.Provincia)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">2. Vehículo y Capacidad</h3>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Patente Camión</label>
+                        <InputText class="form-input-lcp" placeholder="AF 342 LK" style="text-transform: uppercase;" @bind-Value="Model.PatenteCamion" />
+                    </div>
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Carga (kg)</label>
+                        <InputNumber class="form-input-lcp" @bind-Value="Model.CapacidadCargaKg" />
+                    </div>
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Volumen (m³)</label>
+                        <InputNumber class="form-input-lcp" @bind-Value="Model.CapacidadVolumenM3" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">3. Documentación Respaldatoria</h3>
+
+                <div class="upload-dropzone-lcp" style="margin-bottom: 10px;">
+                    <label class="form-label-lcp">Licencia de Conducir / LINTI (JPG, PNG o PDF)</label>
+                    <InputFile OnChange="e => ArchivoLicencia = e.File" accept="image/*,.pdf" />
+                    @if (ArchivoLicencia != null)
+                    {
+                        <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700; margin-top: 4px;">✓ @ArchivoLicencia.Name</div>
+                    }
+                </div>
+
+                <div class="upload-dropzone-lcp" style="margin-bottom: 12px;">
+                    <label class="form-label-lcp">Póliza de Seguro del Camión Vigente</label>
+                    <InputFile OnChange="e => ArchivoSeguro = e.File" accept="image/*,.pdf" />
+                    @if (ArchivoSeguro != null)
+                    {
+                        <div style="font-size: 0.72rem; color: var(--lcp-success); font-weight: 700; margin-top: 4px;">✓ @ArchivoSeguro.Name</div>
+                    }
+                </div>
+
+                <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 0.78rem; color: var(--lcp-navy); cursor: pointer;">
+                    <InputCheckbox @bind-Value="Model.DeclaracionJuradaAceptada" style="width: 18px; height: 18px; margin-top: 2px;" />
+                    <span>Declaro que los datos y documentos son auténticos y autorizo su revisión por LCP.</span>
+                </label>
+                <ValidationMessage For="@(() => Model.DeclaracionJuradaAceptada)" style="color: #B91C1C; font-size: 0.72rem; margin-top: 4px;" />
+            </div>
+
+            <button type="submit" class="btn-lcp-primary" style="margin-bottom: 24px;" disabled="@IsSubmitting">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>@(IsSubmitting ? "Enviando Documentación..." : "Enviar Documentación a Revisión")</span>
+            </button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private PostulacionChoferDto Model = new()
+    {
+        FechaNacimiento = DateTime.Today.AddYears(-30),
+        Localidad = "Santa Rosa",
+        Provincia = "La Pampa",
+        CapacidadCargaKg = 14000,
+        CapacidadVolumenM3 = 60,
+        TipoConductor = TipoConductor.FlotaLCP
+    };
+
+    private IBrowserFile? ArchivoLicencia;
+    private IBrowserFile? ArchivoSeguro;
+    private bool IsSubmitting = false;
+    private bool PostulacionExitosa = false;
+    private string? MensajeError;
+    private string? MensajeResultado;
+
+    private async Task EnviarPostulacion()
+    {
+        MensajeError = null;
+        IsSubmitting = true;
+        try
+        {
+            if (ArchivoLicencia != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoLicencia, "LicenciaConducir");
+                if (doc != null) Model.LicenciaArchivoUrl = doc.RutaUrl;
+            }
+
+            if (ArchivoSeguro != null)
+            {
+                var doc = await ApiClient.SubirDocumentoAsync(ArchivoSeguro, "SeguroCamion");
+                if (doc != null) Model.SeguroCamionArchivoUrl = doc.RutaUrl;
+            }
+
+            var (ok, msg) = await ApiClient.PostulacionChoferAsync(Model);
+            if (ok)
+            {
+                PostulacionExitosa = true;
+                MensajeResultado = msg;
+                Notifier.Success("Postulación enviada correctamente.");
+            }
+            else
+            {
+                MensajeError = msg;
+            }
+        }
+        finally
+        {
+            IsSubmitting = false;
+        }
+    }
+}

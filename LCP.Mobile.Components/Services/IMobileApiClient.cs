@@ -12,10 +12,12 @@ namespace LCP.Mobile.Components.Services;
 /// </summary>
 public interface IMobileApiClient
 {
-    // 1. Autenticación & Seguridad
+    // 1. Autenticación & Seguridad & Registro Público
     Task<LoginResponseDto> LoginAsync(LoginRequestDto request);
     Task<UsuarioDto?> GetCurrentProfileAsync();
     Task<bool> CambiarPasswordAsync(CambiarPasswordDto dto);
+    Task<(bool Exitoso, string Mensaje)> RegistrarEmpresaAsync(RegistroEmpresaDto dto);
+    Task<(bool Exitoso, string Mensaje)> PostulacionChoferAsync(PostulacionChoferDto dto);
 
     // 2. Solicitudes de Operación y Despacho/Descarga en Muelle
     Task<List<SolicitudOperacionDto>> GetSolicitudesAsync(string? estado = null, int? clienteId = null);

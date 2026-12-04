@@ -28,6 +28,108 @@
 	</div>
 
 	<script src="_framework/blazor.webview.js" autostart="false"></script>
+	<script>
+		// Control integral de teclado virtual en WebView móvil:
+		// 1) Detecta apertura de teclado via visualViewport para elevar modales y evitar superposición.
+		// 2) Hace scroll automático del input enfocado al centro visible.
+		// 3) Permite avanzar con 'Siguiente' entre campos y cerrar el teclado automáticamente al finalizar.
+		(function () {
+			function getContainer(el) {
+				return el.closest('form') || el.closest('.modal-sheet-mobile, .modal-content-mobile') || document.body;
+			}
+
+			function getFocusableFields(container) {
+				return Array.from(container.querySelectorAll('input, select, textarea')).filter(function (el) {
+					if (el.disabled || el.readOnly) return false;
+					var t = (el.type || '').toLowerCase();
+					if (t === 'hidden' || t === 'file' || t === 'checkbox' || t === 'radio' || t === 'button' || t === 'submit') return false;
+					return el.offsetParent !== null;
+				});
+			}
+
+			function updateViewportVars() {
+				var root = document.documentElement;
+				if (!window.visualViewport) return;
+				var vv = window.visualViewport;
+				var kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+				root.style.setProperty('--lcp-vv-height', Math.round(vv.height) + 'px');
+				root.style.setProperty('--lcp-keyboard-height', kbHeight + 'px');
+
+				if (vv.height < window.innerHeight * 0.85 || document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+					if (kbHeight > 80 || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && !['checkbox', 'radio', 'file', 'button', 'submit', 'date', 'time'].includes((document.activeElement.type || '').toLowerCase()))) {
+						root.classList.add('keyboard-open');
+					} else {
+						root.classList.remove('keyboard-open');
+					}
+				} else {
+					root.classList.remove('keyboard-open');
+				}
+			}
+
+			if (window.visualViewport) {
+				window.visualViewport.addEventListener('resize', updateViewportVars);
+				window.visualViewport.addEventListener('scroll', updateViewportVars);
+			}
+			window.addEventListener('resize', updateViewportVars);
+
+			document.addEventListener('focusin', function (e) {
+				var el = e.target;
+				if (!el || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+
+				if (el.tagName === 'INPUT') {
+					var type = (el.type || '').toLowerCase();
+					if (!['checkbox', 'radio', 'file', 'button', 'submit'].includes(type)) {
+						var fields = getFocusableFields(getContainer(el));
+						var idx = fields.indexOf(el);
+						if (!el.getAttribute('enterkeyhint')) {
+							el.setAttribute('enterkeyhint', (idx >= 0 && idx < fields.length - 1) ? 'next' : 'done');
+						}
+					}
+				}
+
+				setTimeout(function () {
+					updateViewportVars();
+					try {
+						el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+					} catch (_) { }
+				}, 220);
+			});
+
+			document.addEventListener('focusout', function () {
+				setTimeout(updateViewportVars, 160);
+			});
+
+			document.addEventListener('keydown', function (e) {
+				if (e.key !== 'Enter') return;
+				var el = e.target;
+				if (!el || el.tagName !== 'INPUT') return;
+				var type = (el.type || '').toLowerCase();
+				if (['checkbox', 'radio', 'file', 'button', 'submit'].includes(type)) return;
+
+				var container = getContainer(el);
+				var fields = getFocusableFields(container);
+				var idx = fields.indexOf(el);
+
+				if (idx >= 0 && idx < fields.length - 1) {
+					e.preventDefault();
+					fields[idx + 1].focus();
+				} else {
+					// Último campo del formulario o modal: ocultar teclado automáticamente
+					setTimeout(function () {
+						try { el.blur(); } catch (_) { }
+						document.documentElement.classList.remove('keyboard-open');
+					}, 30);
+				}
+			});
+
+			document.addEventListener('submit', function () {
+				if (document.activeElement && typeof document.activeElement.blur === 'function') {
+					document.activeElement.blur();
+				}
+				document.documentElement.classList.remove('keyboard-open');
+			});
+		})();
+	</script>
 
 </body>
 

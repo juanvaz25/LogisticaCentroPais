@@ -1,0 +1,153 @@
+@page "/registro-empresa"
+@layout MobileLayout
+@inject IMobileApiClient ApiClient
+@inject NavigationManager Nav
+@inject UiNotificationService Notifier
+
+@* SOLICITUD PÚBLICA DE ALTA DE EMPRESA CLIENTE:
+   Paridad 1:1 con Home/RegistroEmpresa.cshtml en LCP.Web.
+   Envía los datos fiscales y de contacto a POST api/Auth/registro-empresa. *@
+<div style="min-height: 100dvh; background-color: var(--lcp-bg); padding: calc(16px + var(--safe-top)) 16px calc(44px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 14px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <a href="/login" class="btn-lcp-outline btn-lcp-sm" style="padding: 8px 12px;">
+            <i class="fa-solid fa-chevron-left"></i>
+            <span>Login</span>
+        </a>
+        <div>
+            <h1 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--lcp-navy);">Alta de Empresa Cliente</h1>
+            <div style="font-size: 0.72rem; color: var(--lcp-text-muted);">Nodo Logístico Santa Rosa, La Pampa</div>
+        </div>
+    </div>
+
+    @if (RegistroExitoso)
+    {
+        <div class="card-lcp" style="border-top: 4px solid var(--lcp-success); text-align: center; padding: 24px 18px;">
+            <i class="fa-solid fa-envelope-circle-check" style="font-size: 2.4rem; color: var(--lcp-success); margin-bottom: 10px;"></i>
+            <h2 style="font-size: 1.05rem; font-weight: 800; color: var(--lcp-navy); margin: 0 0 8px;">¡Solicitud Enviada!</h2>
+            <p style="font-size: 0.82rem; color: var(--lcp-text); line-height: 1.5; margin: 0 0 16px;">
+                @MensajeResultado
+            </p>
+            <a href="/login" class="btn-lcp-primary">Volver al Inicio de Sesión</a>
+        </div>
+    }
+    else
+    {
+        <div class="info-box-soft" style="background: #E8EFF4; border-color: #9EC1D6; font-size: 0.76rem; color: var(--lcp-navy); line-height: 1.45;">
+            <strong>ℹ️ Procedimiento de habilitación:</strong> Al enviar este formulario recibirás un correo de verificación. Una vez validado y aprobado por el Administrador, recibirás tus credenciales provisorias para ingresar.
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div style="background: #FFEBEE; border: 1px solid #EF9A9A; color: #991B1B; padding: 10px 12px; border-radius: 10px; font-size: 0.78rem; font-weight: 600;">
+                @MensajeError
+            </div>
+        }
+
+        <EditForm Model="@Model" OnValidSubmit="EnviarSolicitud">
+            <DataAnnotationsValidator />
+
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">1. Datos Comerciales y Fiscales</h3>
+
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Razón Social *</label>
+                    <InputText class="form-input-lcp" placeholder="Almacén El Molino S.A." @bind-Value="Model.RazonSocial" />
+                    <ValidationMessage For="@(() => Model.RazonSocial)" style="color: #B91C1C; font-size: 0.72rem;" />
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">CUIT (con guiones) *</label>
+                        <InputText class="form-input-lcp" placeholder="30-71234567-8" @bind-Value="Model.CUIT" />
+                        <ValidationMessage For="@(() => Model.CUIT)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                    <div class="form-group-lcp">
+                        <label class="form-label-lcp">Rubro Principal *</label>
+                        <InputText class="form-input-lcp" placeholder="Alimentos, cereales..." @bind-Value="Model.Rubro" />
+                        <ValidationMessage For="@(() => Model.Rubro)" style="color: #B91C1C; font-size: 0.72rem;" />
+                    </div>
+                </div>
+
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Domicilio Fiscal *</label>
+                    <InputText class="form-input-lcp" placeholder="Av. Spinetto 1420" @bind-Value="Model.Domicilio" />
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Localidad *</label>
+                        <InputText class="form-input-lcp" placeholder="Santa Rosa" @bind-Value="Model.Localidad" />
+                    </div>
+                    <div class="form-group-lcp" style="margin-bottom: 0;">
+                        <label class="form-label-lcp">Provincia *</label>
+                        <InputText class="form-input-lcp" placeholder="La Pampa" @bind-Value="Model.Provincia" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-lcp">
+                <h3 style="margin: 0 0 10px; font-size: 0.92rem; font-weight: 800; color: var(--lcp-navy);">2. Cuenta de Acceso y Contacto</h3>
+
+                <div class="form-group-lcp">
+                    <label class="form-label-lcp">Correo Electrónico (Login) *</label>
+                    <InputText type="email" class="form-input-lcp" placeholder="contacto@molino.com" @bind-Value="Model.EmailContacto" />
+                    <ValidationMessage For="@(() => Model.EmailContacto)" style="color: #B91C1C; font-size: 0.72rem;" />
+                </div>
+
+                <div class="form-group-lcp" style="margin-bottom: 0;">
+                    <label class="form-label-lcp">Teléfono de Contacto *</label>
+                    <InputText class="form-input-lcp" enterkeyhint="done" placeholder="2954-412345" @bind-Value="Model.TelefonoContacto" />
+                    <ValidationMessage For="@(() => Model.TelefonoContacto)" style="color: #B91C1C; font-size: 0.72rem;" />
+                </div>
+            </div>
+
+            <button type="submit" class="btn-lcp-primary" style="margin-bottom: 24px;" disabled="@IsSubmitting">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>@(IsSubmitting ? "Enviando Solicitud..." : "Enviar Solicitud de Alta")</span>
+            </button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private RegistroEmpresaDto Model = new()
+    {
+        Localidad = "Santa Rosa",
+        Provincia = "La Pampa"
+    };
+
+    private bool IsSubmitting = false;
+    private bool RegistroExitoso = false;
+    private string? MensajeError;
+    private string? MensajeResultado;
+
+    private async Task EnviarSolicitud()
+    {
+        MensajeError = null;
+        if (string.IsNullOrWhiteSpace(Model.Domicilio) || string.IsNullOrWhiteSpace(Model.Localidad) || string.IsNullOrWhiteSpace(Model.Provincia))
+        {
+            MensajeError = "Completá domicilio, localidad y provincia.";
+            return;
+        }
+
+        IsSubmitting = true;
+        try
+        {
+            var (ok, msg) = await ApiClient.RegistrarEmpresaAsync(Model);
+            if (ok)
+            {
+                RegistroExitoso = true;
+                MensajeResultado = msg;
+                Notifier.Success("Solicitud de empresa enviada correctamente.");
+            }
+            else
+            {
+                MensajeError = msg;
+            }
+        }
+        finally
+        {
+            IsSubmitting = false;
+        }
+    }
+}
