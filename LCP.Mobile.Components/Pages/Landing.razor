@@ -267,7 +267,19 @@
         var isAuth = await TokenStorage.IsAuthenticatedAsync();
         if (isAuth)
         {
-            Nav.NavigateTo("/home");
+            var user = await TokenStorage.GetUserAsync();
+            if (user?.DebeCambiarPassword == true)
+            {
+                Nav.NavigateTo("/primer-ingreso");
+            }
+            else if (user?.Rol == RolUsuario.Conductor)
+            {
+                Nav.NavigateTo("/hoja-de-ruta");
+            }
+            else
+            {
+                Nav.NavigateTo("/home");
+            }
             return;
         }
 

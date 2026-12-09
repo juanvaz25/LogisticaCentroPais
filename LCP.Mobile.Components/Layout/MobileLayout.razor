@@ -78,7 +78,7 @@
     {
         var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').ToLowerInvariant().Split('?')[0];
         IsIntroOrLandingPage = path == "/" || path == "/intro";
-        IsAuthPage = path == "/login" || path == "/registro-empresa" || path == "/postulacion-chofer";
+        IsAuthPage = path == "/login" || path == "/registro-empresa" || path == "/postulacion-chofer" || path == "/primer-ingreso";
         IsSubPage = path.Contains("/nueva") || path.Contains("/solicitudes/") || path.Contains("/chat/") || path.Contains("/hoja-de-ruta/");
 
         if (TokenStorage.CheckAndClearSessionExpired())
@@ -91,6 +91,16 @@
         if (!IsAuthenticated && !IsAuthPage && !IsIntroOrLandingPage)
         {
             Nav.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        if (IsAuthenticated && !IsIntroOrLandingPage && path != "/primer-ingreso")
+        {
+            var user = await TokenStorage.GetUserAsync();
+            if (user?.DebeCambiarPassword == true)
+            {
+                Nav.NavigateTo("/primer-ingreso", replace: true);
+            }
         }
     }
 

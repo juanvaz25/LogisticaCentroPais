@@ -15,7 +15,7 @@ public interface IMobileApiClient
     // 1. Autenticación & Seguridad & Registro Público
     Task<LoginResponseDto> LoginAsync(LoginRequestDto request);
     Task<UsuarioDto?> GetCurrentProfileAsync();
-    Task<bool> CambiarPasswordAsync(CambiarPasswordDto dto);
+    Task<(bool Exitoso, string Mensaje)> CambiarPasswordAsync(CambiarPasswordDto dto);
     Task<(bool Exitoso, string Mensaje)> RegistrarEmpresaAsync(RegistroEmpresaDto dto);
     Task<(bool Exitoso, string Mensaje)> PostulacionChoferAsync(PostulacionChoferDto dto);
 

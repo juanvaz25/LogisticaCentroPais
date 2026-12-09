@@ -151,15 +151,20 @@
         IsChangingPass = true;
         try
         {
-            var ok = await ApiClient.CambiarPasswordAsync(PassModel);
+            var (ok, msg) = await ApiClient.CambiarPasswordAsync(PassModel);
             if (ok)
             {
-                Notifier.Success("Contraseña actualizada correctamente.");
+                if (CurrentUser != null)
+                {
+                    CurrentUser.DebeCambiarPassword = false;
+                    await TokenStorage.SetUserAsync(CurrentUser);
+                }
+                Notifier.Success(msg);
                 PassModel = new();
             }
             else
             {
-                Notifier.Error("No se pudo actualizar la contraseña. Verificá la contraseña actual.");
+                Notifier.Error(msg);
             }
         }
         finally

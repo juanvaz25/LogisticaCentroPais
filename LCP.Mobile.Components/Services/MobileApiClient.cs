@@ -176,15 +176,21 @@ public class MobileApiClient : IMobileApiClient
         return await _tokenStorage.GetUserAsync();
     }
 
-    public async Task<bool> CambiarPasswordAsync(CambiarPasswordDto dto)
+    public async Task<(bool Exitoso, string Mensaje)> CambiarPasswordAsync(CambiarPasswordDto dto)
     {
         try
         {
             await PrepareHttpClientAsync();
             var response = await _http.PostAsJsonAsync("api/Auth/cambiar-password", dto);
-            return response.IsSuccessStatusCode;
+            return await BuildMutationResultAsync(
+                response,
+                "Contraseña definitiva actualizada exitosamente.",
+                "No se pudo cambiar la contraseña. Verificá que la clave provisoria actual sea correcta.");
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            return (false, $"Error de conexión con la API: {ex.Message}");
+        }
     }
 
     public async Task<(bool Exitoso, string Mensaje)> RegistrarEmpresaAsync(RegistroEmpresaDto dto)
