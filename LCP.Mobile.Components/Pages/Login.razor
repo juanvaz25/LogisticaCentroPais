@@ -105,6 +105,13 @@
             var result = await ApiClient.LoginAsync(LoginModel);
             if (result.Exitoso && result.Usuario != null)
             {
+                if (result.Usuario.DebeCambiarPassword)
+                {
+                    Notifier.Warning("Por seguridad, debés definir tu contraseña definitiva antes de ingresar.");
+                    Nav.NavigateTo("/primer-ingreso", replace: true);
+                    return;
+                }
+
                 Notifier.Success($"Bienvenido/a, {result.Usuario.NombreCompleto}");
                 if (result.Usuario.Rol == RolUsuario.Conductor)
                 {

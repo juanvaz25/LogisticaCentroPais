@@ -1,0 +1,139 @@
+@page "/primer-ingreso"
+@layout MobileLayout
+@inject IMobileApiClient ApiClient
+@inject ITokenStorage TokenStorage
+@inject NavigationManager Nav
+@inject UiNotificationService Notifier
+
+@* PANTALLA DE PRIMER INGRESO (CAMBIO OBLIGATORIO DE CONTRASEÑA DEFINITIVA):
+   Paridad 1:1 con Auth/PrimerIngreso.cshtml en LCP.Web.
+   Bloquea el acceso operativo mientras DebeCambiarPassword sea true, obligando
+   a reemplazar la contraseña provisoria por la definitiva antes de continuar. *@
+<div class="mobile-login-container">
+    <div class="card-lcp" style="padding: 22px 18px; border-top: 4px solid var(--lcp-gold); box-shadow: var(--shadow-md);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--lcp-border);">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="background: var(--lcp-navy); color: #FFFFFF; font-weight: 900; font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.8px;">LCP</span>
+                <span style="font-weight: 800; font-size: 0.76rem; color: var(--lcp-navy);">SEGURIDAD OPERACIONAL</span>
+            </div>
+            <span class="badge-pill bg-pendiente" style="font-size: 0.65rem;">PRIMER INGRESO</span>
+        </div>
+
+        <h1 style="font-size: 1.24rem; font-weight: 900; color: var(--lcp-navy); margin: 0 0 8px;">
+            Establecer Contraseña Definitiva
+        </h1>
+
+        <p style="font-size: 0.78rem; color: var(--lcp-text-muted); line-height: 1.45; margin: 0 0 18px;">
+            Por políticas de seguridad de Logística Centro País, es obligatorio cambiar la contraseña provisoria antes de operar.
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <div style="background-color: #FFEBEE; border: 1px solid #EF9A9A; color: #991B1B; border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; font-weight: 600; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px;">
+                <i class="fa-solid fa-circle-exclamation" style="margin-top: 2px;"></i>
+                <span>@ErrorMessage</span>
+            </div>
+        }
+
+        <EditForm Model="@Model" OnValidSubmit="GuardarPasswordDefinitiva">
+            <DataAnnotationsValidator />
+
+            <div class="form-group-lcp">
+                <label class="form-label-lcp">Contraseña actual (provisoria) *</label>
+                <InputText type="password" class="form-input-lcp" enterkeyhint="next" placeholder="Ingresá la contraseña recibida" @bind-Value="Model.PasswordActual" />
+                <ValidationMessage For="@(() => Model.PasswordActual)" style="color: #B91C1C; font-size: 0.74rem; margin-top: 4px;" />
+            </div>
+
+            <div class="form-group-lcp">
+                <label class="form-label-lcp">Nueva contraseña definitiva *</label>
+                <InputText type="password" class="form-input-lcp" enterkeyhint="next" placeholder="Mínimo 6 caracteres" @bind-Value="Model.PasswordNuevo" />
+                <ValidationMessage For="@(() => Model.PasswordNuevo)" style="color: #B91C1C; font-size: 0.74rem; margin-top: 4px;" />
+            </div>
+
+            <div class="form-group-lcp">
+                <label class="form-label-lcp">Confirmar nueva contraseña *</label>
+                <InputText type="password" class="form-input-lcp" enterkeyhint="done" placeholder="Repetí la nueva contraseña" @bind-Value="Model.ConfirmarPassword" />
+                <ValidationMessage For="@(() => Model.ConfirmarPassword)" style="color: #B91C1C; font-size: 0.74rem; margin-top: 4px;" />
+            </div>
+
+            <button type="submit" class="btn-lcp-primary" style="margin-top: 8px;" disabled="@IsSubmitting">
+                @if (IsSubmitting)
+                {
+                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    <span>Guardando contraseña...</span>
+                }
+                else
+                {
+                    <i class="fa-solid fa-key"></i>
+                    <span>Guardar Contraseña Definitiva</span>
+                }
+            </button>
+        </EditForm>
+
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--lcp-border); text-align: center;">
+            <button type="button" class="btn-lcp-outline btn-lcp-sm" style="width: 100%; border-color: #EF9A9A; color: #B91C1C;" @onclick="CancelarYCerrarSesion">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Cancelar y Cerrar Sesión</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private CambiarPasswordDto Model = new();
+    private bool IsSubmitting = false;
+    private string? ErrorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await TokenStorage.GetUserAsync();
+        if (user == null)
+        {
+            Nav.NavigateTo("/login", replace: true);
+        }
+    }
+
+    private async Task GuardarPasswordDefinitiva()
+    {
+        ErrorMessage = null;
+        IsSubmitting = true;
+        try
+        {
+            var (ok, msg) = await ApiClient.CambiarPasswordAsync(Model);
+            if (ok)
+            {
+                var user = await TokenStorage.GetUserAsync();
+                if (user != null)
+                {
+                    user.DebeCambiarPassword = false;
+                    await TokenStorage.SetUserAsync(user);
+                }
+
+                Notifier.Success("Contraseña definitiva establecida. Acceso habilitado.");
+
+                if (user?.Rol == RolUsuario.Conductor)
+                {
+                    Nav.NavigateTo("/hoja-de-ruta", replace: true);
+                }
+                else
+                {
+                    Nav.NavigateTo("/home", replace: true);
+                }
+            }
+            else
+            {
+                ErrorMessage = msg;
+            }
+        }
+        finally
+        {
+            IsSubmitting = false;
+        }
+    }
+
+    private async Task CancelarYCerrarSesion()
+    {
+        await TokenStorage.ClearTokenAsync();
+        Nav.NavigateTo("/login", replace: true);
+    }
+}
